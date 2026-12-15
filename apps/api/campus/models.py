@@ -54,12 +54,12 @@ class PickupPoint(models.Model):
             models.UniqueConstraint(fields=["campus", "name"], name="campus_pickup_name_uniq"),
         ]
 
+    def __str__(self) -> str:
+        return self.name
+
     def clean(self) -> None:
         if self.gate_id and self.campus_id and self.gate.campus_id != self.campus_id:
             raise ValidationError({"gate": "The gate must belong to the same campus."})
-
-    def __str__(self) -> str:
-        return self.name
 
 
 class Section(models.Model):
