@@ -4,7 +4,13 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Modal } from "@/components/ui/modal";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { api, isApiError } from "@/lib/api";
 import { useLogout } from "../auth/hooks";
 import { useDeleteAccount } from "./hooks";
@@ -85,46 +91,49 @@ export function DataControls({ email }: { email: string }) {
         </p>
       ) : null}
 
-      <Modal open={open} title="Delete your account?" onClose={close}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            del.mutate(undefined, { onSuccess: () => void navigate("/", { replace: true }) });
-          }}
-          className="space-y-3"
-        >
-          <p className="text-sm text-ink-2">
-            This permanently deletes your profile, consents and Swiggy connection. It cannot be
-            undone. Type your email to confirm.
-          </p>
-          <Field
-            label="Your email"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            autoComplete="off"
-            placeholder={email}
-          />
-          {del.isError ? (
-            <p role="alert" className="text-sm font-medium text-danger-text">
-              {isApiError(del.error) && del.error.slug === "rate-limited"
-                ? "Too many attempts. Please try again later."
-                : "We could not delete your account. Please try again."}
-            </p>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={close}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="danger"
-              disabled={typed.trim().toLowerCase() !== email.toLowerCase() || del.isPending}
-            >
-              {del.isPending ? "Deleting…" : "Delete my account"}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      <AlertDialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              del.mutate(undefined, { onSuccess: () => void navigate("/", { replace: true }) });
+            }}
+            className="space-y-3"
+          >
+            <AlertDialogDescription>
+              This permanently deletes your profile, consents and Swiggy connection. It cannot be
+              undone. Type your email to confirm.
+            </AlertDialogDescription>
+            <Field
+              label="Your email"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+              placeholder={email}
+            />
+            {del.isError ? (
+              <p role="alert" className="text-sm font-medium text-danger-text">
+                {isApiError(del.error) && del.error.slug === "rate-limited"
+                  ? "Too many attempts. Please try again later."
+                  : "We could not delete your account. Please try again."}
+              </p>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <AlertDialogCancel asChild>
+                <Button variant="ghost">Cancel</Button>
+              </AlertDialogCancel>
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={typed.trim().toLowerCase() !== email.toLowerCase() || del.isPending}
+              >
+                {del.isPending ? "Deleting…" : "Delete my account"}
+              </Button>
+            </div>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

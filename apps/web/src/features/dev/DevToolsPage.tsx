@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { PoweredBySwiggy } from "@/components/PoweredBySwiggy";
@@ -79,13 +80,13 @@ export function DevToolsPage() {
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-3.5 size-4 text-ink-2"
           />
-          <input
+          <Input
             type="search"
             aria-label="Search tools"
             placeholder="Search by name or description"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="min-h-11 w-full rounded-input border border-ink-2/50 bg-card pl-9 pr-3 text-base"
+            className="pl-9"
           />
         </div>
         <Button variant="secondary" onClick={() => void refresh()} disabled={query.isFetching}>

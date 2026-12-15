@@ -1,5 +1,7 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Input } from "./input";
+import { Label } from "./label";
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -7,7 +9,7 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string | undefined;
 }
 
-/** Labelled text input with hint and error wired through aria-describedby. */
+/** Label + Input + hint + error, wired through aria-describedby. */
 export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
   { label, hint, error, className, id, ...props },
   ref,
@@ -18,21 +20,15 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
   const errId = `${inputId}-err`;
   return (
     <div className="space-y-1.5">
-      <label htmlFor={inputId} className="block text-sm font-semibold text-ink">
-        {label}
-      </label>
-      <input
+      <Label htmlFor={inputId}>{label}</Label>
+      <Input
         ref={ref}
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={
           [hint ? hintId : null, error ? errId : null].filter(Boolean).join(" ") || undefined
         }
-        className={cn(
-          "min-h-11 w-full rounded-input border border-ink-2/50 bg-card px-3 text-base text-ink placeholder:text-ink-2",
-          error && "border-danger-text",
-          className,
-        )}
+        className={cn(error && "border-danger-text", className)}
         {...props}
       />
       {hint ? (

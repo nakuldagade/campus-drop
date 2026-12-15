@@ -62,7 +62,7 @@ describe("ProfilePage", () => {
     await user.selectOptions(select, sections.sections[0]!.id);
     await user.click(screen.getByRole("radio", { name: "Jain" }));
     await user.click(screen.getByRole("checkbox", { name: "High-protein" }));
-    await user.click(screen.getByRole("checkbox", { name: /Analytics/ }));
+    await user.click(screen.getByRole("switch", { name: /Analytics/ }));
     await user.click(screen.getByRole("button", { name: "Save profile" }));
 
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
@@ -256,7 +256,7 @@ describe("data controls", () => {
     const user = userEvent.setup();
     renderProfile();
     await user.click(await screen.findByRole("button", { name: "Delete account" }));
-    const dialog = screen.getByRole("dialog", { name: "Delete your account?" });
+    const dialog = screen.getByRole("alertdialog", { name: "Delete your account?" });
     const confirm = within(dialog).getByRole("button", { name: "Delete my account" });
     expect(confirm).toBeDisabled();
     await user.type(
@@ -275,7 +275,7 @@ describe("data controls", () => {
     renderProfile();
     await user.click(await screen.findByRole("button", { name: "Delete account" }));
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(db.calls).not.toContain("delete-me");
   });
 

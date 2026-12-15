@@ -1,9 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
 import { Skeleton, LoadingRegion } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -106,9 +110,7 @@ export function ProfileForm({ me }: { me: MeOut }) {
         />
 
         <div className="space-y-1.5">
-          <label htmlFor="section" className="block text-sm font-semibold text-ink">
-            Section
-          </label>
+          <Label htmlFor="section">Section</Label>
           {sections.isPending ? (
             <LoadingRegion label="Loading sections">
               <Skeleton className="h-11 w-full" />
@@ -129,7 +131,7 @@ export function ProfileForm({ me }: { me: MeOut }) {
               <select
                 id="section"
                 aria-describedby="section-hint"
-                className="min-h-11 w-full rounded-input border border-ink-2/50 bg-card px-3 text-base text-ink"
+                className="min-h-11 w-full rounded-input border border-ink/50 bg-card px-3 text-base text-ink"
                 {...register("section_id")}
               >
                 <option value="">Choose your section</option>
@@ -159,63 +161,84 @@ export function ProfileForm({ me }: { me: MeOut }) {
       </Card>
 
       <Card>
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-1">
           <legend className="mb-1 text-lg font-extrabold text-ink">Diet preferences</legend>
           <p className="text-sm text-ink-2">
             Choose at most one base diet. High-protein can be added to any.
           </p>
-          <label className="flex min-h-11 items-center gap-3 text-base">
-            <input
-              type="radio"
-              value=""
-              className="size-5 accent-brand"
-              {...register("base_diet")}
+          <Controller
+            control={control}
+            name="base_diet"
+            render={({ field }) => (
+              <RadioGroup
+                aria-label="Base diet"
+                value={field.value}
+                onValueChange={(v) => field.onChange(v)}
+              >
+                {[{ value: "none", label: "No preference" }, ...BASE_DIETS].map((d) => (
+                  <div key={d.value} className="flex min-h-11 items-center gap-3">
+                    <RadioGroupItem
+                      id={`diet-${d.value}`}
+                      value={d.value === "none" ? "" : d.value}
+                    />
+                    <Label htmlFor={`diet-${d.value}`} className="flex-1 text-base font-normal">
+                      {d.label}
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            )}
+          />
+          <div className="flex min-h-11 items-center gap-3 border-t border-line pt-2">
+            <Controller
+              control={control}
+              name="high_protein"
+              render={({ field }) => (
+                <Checkbox
+                  id="high-protein"
+                  checked={field.value}
+                  onCheckedChange={(v) => field.onChange(v === true)}
+                />
+              )}
             />
-            No preference
-          </label>
-          {BASE_DIETS.map((d) => (
-            <label key={d.value} className="flex min-h-11 items-center gap-3 text-base">
-              <input
-                type="radio"
-                value={d.value}
-                className="size-5 accent-brand"
-                {...register("base_diet")}
-              />
-              {d.label}
-            </label>
-          ))}
-          <label className="flex min-h-11 items-center gap-3 border-t border-line pt-2 text-base">
-            <input type="checkbox" className="size-5 accent-brand" {...register("high_protein")} />
-            High-protein
-          </label>
+            <Label htmlFor="high-protein" className="flex-1 text-base font-normal">
+              High-protein
+            </Label>
+          </div>
         </fieldset>
       </Card>
 
       <Card>
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-3">
           <legend className="mb-1 text-lg font-extrabold text-ink">Consents</legend>
-          <label className="flex min-h-11 items-start gap-3 text-base">
-            <input type="checkbox" checked disabled className="mt-1 size-5 accent-brand" readOnly />
-            <span>
+          <div className="flex min-h-11 items-start gap-3">
+            <Checkbox id="consent-essential" checked disabled className="mt-0.5" />
+            <Label htmlFor="consent-essential" className="flex-1 text-base font-normal">
               Essential
               <span className="block text-sm text-ink-2">
                 Needed to run your account and orders. Always on.
               </span>
-            </span>
-          </label>
-          <label className="flex min-h-11 items-start gap-3 text-base">
-            <input
-              type="checkbox"
-              className="mt-1 size-5 accent-brand"
-              {...register("analytics")}
+            </Label>
+          </div>
+          <div className="flex min-h-11 items-start gap-3">
+            <Controller
+              control={control}
+              name="analytics"
+              render={({ field }) => (
+                <Switch
+                  id="consent-analytics"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              )}
             />
-            <span>
+            <Label htmlFor="consent-analytics" className="flex-1 text-base font-normal">
               Analytics (optional)
               <span className="block text-sm text-ink-2">
                 Anonymous usage stats to improve the pilot. Off unless you opt in.
               </span>
-            </span>
-          </label>
+            </Label>
+          </div>
         </fieldset>
       </Card>
 

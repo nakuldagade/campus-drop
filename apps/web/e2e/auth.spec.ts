@@ -122,6 +122,17 @@ test.describe("profile journey", () => {
     await expect(card.getByText("Not connected")).toBeVisible();
   });
 
+  test("the delete-account dialog is accessible and closes with Escape", async ({ page }) => {
+    await signIn(page);
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Delete my account" })).toBeDisabled();
+    await expectNoSeriousA11y(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
   test("shows the reason when the Swiggy callback fails", async ({ page }) => {
     await signIn(page);
     await page.goto("/profile?swiggy=error&reason=access_denied");
