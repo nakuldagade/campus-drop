@@ -210,11 +210,19 @@ def domain_error_response(request: HttpRequest | None, exc: DomainError) -> Http
     )
 
 
+def _clean_loc(loc: list[Any]) -> list[str]:
+    parts = [str(part) for part in loc]
+    # Ninja nests a single body model under its parameter name ("payload"); the contract does not.
+    if len(parts) > 1 and parts[0] == "body" and parts[1] == "payload":
+        del parts[1]
+    return parts
+
+
 def _clean_validation_errors(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Keep only loc/msg/type: never echo the submitted input back."""
     return [
         {
-            "loc": [str(part) for part in err.get("loc", [])],
+            "loc": _clean_loc(list(err.get("loc", []))),
             "msg": str(err.get("msg", "Invalid value")),
             "type": str(err.get("type", "value_error")),
         }

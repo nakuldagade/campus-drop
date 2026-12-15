@@ -68,6 +68,7 @@ def test_start_validation_error_shape_never_echoes_input(api: ApiClient) -> None
     body = res.json()
     assert body["type"].endswith("validation-error")
     assert body["errors"] and set(body["errors"][0]) == {"loc", "msg", "type"}
+    assert body["errors"][0]["loc"] == ["body", "email"]
     assert "not-an-email" not in res.content.decode()
 
 
