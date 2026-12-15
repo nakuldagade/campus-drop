@@ -42,7 +42,7 @@ Supabase's current docs (checked 15 Dec 2026, "Connecting to Postgres") list thr
   - Locally the default is a random 8-hex suffix.
   - With pytest-xdist, pytest-django appends the worker suffix itself.
 - `MCP_MODE=fake` is forced in test settings (CLAUDE.md rule 9).
-- CI gets the connection string from the repository secret **`TEST_DATABASE_URL`**. Fork PRs have no secrets, so `test-api` is skipped for them; the repo is private, so this is acceptable.
+- **CI (team decision, 15 Dec): GitHub Actions uses a Postgres 16 service container**, not Supabase. CI sets `TEST_DATABASE_URL` to that service. Local test runs stay on Supabase. The code path is identical; only the URL differs.
 - A `scripts/drop_stale_test_dbs.py` job drops `test_campusdrop_*` databases older than 24 h, to clean up after aborted runs.
 - This supersedes two lines in the kit's skills: "Postgres service" for `test-api` in `testing-qa`, and the "Postgres 16 container" for local dev in `supabase-postgres`. Those skills should be updated.
 
@@ -54,7 +54,7 @@ Supabase's current docs (checked 15 Dec 2026, "Connecting to Postgres") list thr
 
 ## Consequences and risks
 - **IPv6 reachability.** The direct host is IPv6-only on the Free and Pro plans. Home ISPs, some Windows setups and **GitHub-hosted runners (reported to lack IPv6; to confirm)** may not reach it. In that case `DIRECT_DATABASE_URL` and `TEST_DATABASE_URL` use the **session pooler** `:5432`, or the team buys the IPv4 add-on.
-- **To confirm against live Supabase:** that the pooler user (`postgres.<ref>`) can `CREATE DATABASE` through session mode and then connect to the new `test_*` database through Supavisor. If not, CI falls back to a Postgres service container.
+- **To confirm against live Supabase:** that the pooler user (`postgres.<ref>`) can `CREATE DATABASE` through session mode and then connect to the new `test_*` database through Supavisor. If not, local tests also move to a Postgres container (CI already uses one).
 - Tests need network access and are slower (round trips to the Supabase region). Keep the suite DB-light; mark slow integration tests.
 - **Shared project risk.** If `TEST_DATABASE_URL` points at the same Supabase project as dev, a bad teardown could touch dev data. Recommended: a separate free-tier project for tests (open question to the team). Test databases never use the name `postgres`.
 - Supabase Free projects pause when inactive and have connection limits. CI may fail when a project is paused; the runbook covers resuming it.
