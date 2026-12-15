@@ -34,13 +34,16 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.CorrelationIdMiddleware",  # outermost: every response gets X-Request-ID
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.SecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -90,6 +93,12 @@ _db_url = (
 DATABASES = {"default": build_database(_db_url, sslmode=DB_SSLMODE)}
 
 # ---- Auth / sessions / CSRF / CORS (ADR 0002, 0008) ------------------------------------------
+AUTH_USER_MODEL = "core.User"
+AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+SESSION_COOKIE_AGE = 7 * 24 * 3600
+CSRF_FAILURE_VIEW = "core.errors.csrf_failure_view"
+# Email uniqueness is enforced case-insensitively by a Lower(email) constraint (core.User.Meta).
+SILENCED_SYSTEM_CHECKS = ["auth.E003"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
@@ -122,6 +131,28 @@ COLLEGE_EMAIL_DOMAINS: list[str] = env.list(
 FERNET_KEYS: list[str] = env.list("FERNET_KEYS", default=[])
 HASH_PEPPER: str = env.str("HASH_PEPPER", default="")
 CONFIRMATION_TOKEN_SECRET: str = env.str("CONFIRMATION_TOKEN_SECRET", default="")
+
+CONSENT_VERSION: str = env.str("CONSENT_VERSION", default="2026-12-15")
+DEFAULT_FROM_EMAIL: str = env.str("DEFAULT_FROM_EMAIL", default="noreply@localhost")
+EMAIL_BACKEND = env.str("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST: str = env.str("EMAIL_HOST", default="localhost")
+EMAIL_PORT: int = env.int("EMAIL_PORT", default=587)
+EMAIL_USE_TLS: bool = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_HOST_USER: str = env.str("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD: str = env.str("EMAIL_HOST_PASSWORD", default="")
+EMAIL_TIMEOUT = 10
+
+# ---- Cache / rate limits (ADR 0002: Django DB cache, no Redis) ---------------------------------
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",  # table managed by core.CacheEntry
+    }
+}
+RATELIMIT_USE_CACHE = "default"
+
+# ---- Logging: structlog JSON with key redaction, wired in core.logging.configure_logging() ----
+LOG_LEVEL: str = env.str("LOG_LEVEL", default="INFO")
 
 # ---- i18n / static ----------------------------------------------------------------------------
 LANGUAGE_CODE = "en-in"
