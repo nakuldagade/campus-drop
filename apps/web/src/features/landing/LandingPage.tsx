@@ -59,45 +59,48 @@ export function LandingPage() {
         <Link to="/" className="min-h-11">
           <Wordmark />
         </Link>
-        <Link to="/signin" className={linkButtonClass("secondary")}>
+        <Link to="/signin" className={`${linkButtonClass("secondary")} uppercase tracking-wide`}>
           Sign in
         </Link>
       </header>
 
       <main id="main">
-        <section className="mx-auto max-w-5xl space-y-6 px-4 pb-10 pt-6 lg:px-6 lg:pt-14">
-          <p className="inline-block rounded-pill bg-brand-50 px-3 py-1 text-sm font-bold text-brand-text">
-            For DJSCE students
-          </p>
-          <h1 className="max-w-2xl text-4xl leading-tight text-ink lg:text-5xl">
-            Lunch at the gate, on time.
-          </h1>
-          <p className="max-w-xl text-lg text-ink-2">
-            Order with your section for your own break. One pickup point, one code, one fair split.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/app" className={linkButtonClass("primary")}>
-              Open the app
-            </Link>
-            <a href="#how" className={linkButtonClass("secondary")}>
-              See how it works
-            </a>
+        <section className="hero-grid">
+          <div className="mx-auto max-w-5xl space-y-6 px-4 pb-10 pt-6 lg:px-6 lg:pt-14">
+            <p className="inline-block rounded-pill bg-brand-50 px-3 py-1 text-sm font-bold text-brand-text">
+              For DJSCE students
+            </p>
+            <h1 className="max-w-2xl text-4xl font-medium leading-tight text-ink lg:text-5xl">
+              Lunch at the gate, <span className="text-brand-text">on time.</span>
+            </h1>
+            <p className="max-w-xl text-lg text-ink-2">
+              Order with your section for your own break. One pickup point, one code, one fair
+              split.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/app" className={linkButtonClass("primary")}>
+                Open the app
+              </Link>
+              <a href="#how" className={linkButtonClass("secondary")}>
+                See how it works
+              </a>
+            </div>
+            <ScooterRoad />
+            <dl
+              className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+              aria-label="Campus facts, as reported by the team"
+            >
+              {FACTS.map((f) => (
+                <div
+                  key={f.label}
+                  className="rounded-card border border-line bg-card p-4 shadow-card"
+                >
+                  <dt className="order-2 text-sm text-ink-2">{f.label}</dt>
+                  <dd className="text-xl font-extrabold text-ink">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <ScooterRoad />
-          <dl
-            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-            aria-label="Campus facts, as reported by the team"
-          >
-            {FACTS.map((f) => (
-              <div
-                key={f.label}
-                className="rounded-card border border-line bg-card p-4 shadow-card"
-              >
-                <dt className="order-2 text-sm text-ink-2">{f.label}</dt>
-                <dd className="text-xl font-extrabold text-ink">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
 
         <section
@@ -145,35 +148,33 @@ export function LandingPage() {
           </ul>
         </section>
 
-        <section
-          id="how"
-          aria-labelledby="how-h"
-          className="mx-auto max-w-5xl space-y-4 px-4 py-8 lg:px-6"
-        >
-          <h2 id="how-h" className="text-2xl">
-            How it works
-          </h2>
-          <ol className="grid gap-3 md:grid-cols-2">
-            {STEPS.map((s, i) => (
-              <li
-                key={s}
-                className="flex items-start gap-3 rounded-card border border-line bg-card p-4"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-brand font-extrabold text-on-brand"
+        <section id="how" aria-labelledby="how-h" className="bg-dark text-white">
+          <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 lg:px-6">
+            <h2 id="how-h" className="text-2xl">
+              How it works
+            </h2>
+            <ol className="grid gap-3 md:grid-cols-2">
+              {STEPS.map((s, i) => (
+                <li
+                  key={s}
+                  className="flex items-start gap-3 rounded-card border border-white/15 bg-dark-2 p-4"
                 >
-                  {i + 1}
-                </span>
-                <span>{s}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="flex items-center gap-2 text-sm text-ink-2">
-            <CalendarClock aria-hidden="true" className="size-4" />
-            <MapPin aria-hidden="true" className="size-4" />
-            Pickup at gate 1. Orders are placed only after you confirm.
-          </p>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-brand font-extrabold text-on-brand"
+                  >
+                    {i + 1}
+                  </span>
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="flex items-center gap-2 text-sm text-white/80">
+              <CalendarClock aria-hidden="true" className="size-4" />
+              <MapPin aria-hidden="true" className="size-4" />
+              Pickup at gate 1. Orders are placed only after you confirm.
+            </p>
+          </div>
         </section>
 
         <section aria-labelledby="team-h" className="mx-auto max-w-5xl space-y-4 px-4 py-8 lg:px-6">

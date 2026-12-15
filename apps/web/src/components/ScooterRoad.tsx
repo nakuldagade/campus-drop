@@ -23,11 +23,11 @@ export function ScooterRoad() {
         <path
           d="M12 30h22l6-16h8"
           fill="none"
-          stroke="#FC8019"
+          stroke="#FF5200"
           strokeWidth="4"
           strokeLinecap="round"
         />
-        <rect x="26" y="6" width="14" height="12" rx="3" fill="#FC8019" />
+        <rect x="26" y="6" width="14" height="12" rx="3" fill="#FF5200" />
       </motion.svg>
     </div>
   );

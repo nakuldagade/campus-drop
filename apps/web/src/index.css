@@ -21,6 +21,9 @@
   --color-success-text: var(--success-text);
   --color-danger-text: var(--danger-text);
   --color-banner: var(--banner-bg);
+  --color-bg-2: var(--bg-2);
+  --color-dark: var(--dark);
+  --color-dark-2: var(--dark-2);
 
   --radius-card: var(--radius-card);
   --radius-input: var(--radius-input);
