@@ -1,0 +1,517 @@
+{
+  "_provenance": "public docs, 2026-12-15, PROVISIONAL — re-record from live tools/list",
+  "_source": "https://mcp.swiggy.com/builders/docs/reference/instamart/<tool>.md",
+  "_notes": {
+    "_all": "Schemas transcribed from the public per-tool reference pages (parameter tables). Descriptions are condensed. Live tools/list may differ (it is per user). additionalProperties is not stated on the pages and is omitted.",
+    "update_cart": "items[] fields (spinId, skuId, quantity) shown only in an example; required-ness unstated.",
+    "get_orders": "orderType enum undocumented (examples DASH, INSTAMART); count max 'recommended 20'.",
+    "confirm_order": "paasId 'required for IM/Dineout' on the page; conditional, so not in required."
+  },
+  "tools": [
+    {
+      "name": "check_payment_status",
+      "description": "Check one payment-status iteration for an in-flight UPI payment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paasId": {
+            "type": "string",
+            "description": "Payment transaction id from the place-order or checkout response."
+          },
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from the place-order or checkout response."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order for auto-confirm."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order for auto-confirm."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order if returned."
+          }
+        },
+        "required": [
+          "paasId"
+        ]
+      }
+    },
+    {
+      "name": "checkout",
+      "description": "Place and confirm a Swiggy Instamart order from the current cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Delivery address ID from get_addresses."
+          },
+          "paymentMethod": {
+            "type": "string",
+            "description": "Payment method group.",
+            "enum": [
+              "UPI",
+              "Cash",
+              "COD",
+              "SwiggyPay"
+            ]
+          },
+          "intentApp": {
+            "type": "string",
+            "description": "UPI app ID; only with paymentMethod=UPI."
+          },
+          "generateUPIQR": {
+            "type": "boolean",
+            "description": "Set true only when the desktop PayWithQR method is available."
+          },
+          "confirmDuplicate": {
+            "type": "boolean",
+            "description": "Set true only after a duplicate rejection and user confirmation."
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      }
+    },
+    {
+      "name": "clear_cart",
+      "description": "Clear (remove all items from) the Instamart cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "confirm_order",
+      "description": "Complete an order after payment succeeds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID returned by the place-order tool."
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "Transaction ID from the place-order tool (Instamart/Dineout/Scenes)."
+          },
+          "paasId": {
+            "type": "string",
+            "description": "Payment transaction ID from the place-order tool (Instamart/Dineout/Scenes)."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order if returned."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      }
+    },
+    {
+      "name": "create_address",
+      "description": "Create a new delivery address for the authenticated user.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fullAddress": {
+            "type": "string",
+            "description": "Complete address as provided by the user."
+          },
+          "addressLine": {
+            "type": "string",
+            "description": "Main street, building, or house number."
+          },
+          "addressLine2": {
+            "type": "string",
+            "description": "Apartment, floor, wing or extra details; empty string if none."
+          },
+          "locality": {
+            "type": "string",
+            "description": "Area, neighbourhood, or locality."
+          },
+          "city": {
+            "type": "string",
+            "description": "City name."
+          },
+          "postalCode": {
+            "type": "string",
+            "description": "Postal code."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Auto-resolved from the address if omitted."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Auto-resolved from the address if omitted."
+          },
+          "addressCategory": {
+            "type": "string",
+            "description": "Type of address.",
+            "enum": [
+              "HOME",
+              "WORK",
+              "OFFICE",
+              "FRIENDS_AND_FAMILY",
+              "OTHER"
+            ]
+          },
+          "addressTag": {
+            "type": "string",
+            "description": "Friendly label."
+          },
+          "userName": {
+            "type": "string",
+            "description": "Account holder name."
+          },
+          "userPhone": {
+            "type": "string",
+            "description": "Account holder mobile number, 10 digits.",
+            "pattern": "^[0-9]{10}$"
+          },
+          "receiverName": {
+            "type": "string",
+            "description": "Receiver name when delivering to someone else."
+          },
+          "receiverPhone": {
+            "type": "string",
+            "description": "Receiver mobile number, 10 digits.",
+            "pattern": "^[0-9]{10}$"
+          }
+        },
+        "required": [
+          "fullAddress",
+          "addressLine",
+          "addressLine2",
+          "city",
+          "postalCode",
+          "addressCategory",
+          "userName",
+          "userPhone"
+        ]
+      }
+    },
+    {
+      "name": "delete_address",
+      "description": "Delete a saved delivery address for the authenticated user.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "ID of the address to delete, from get_addresses."
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      }
+    },
+    {
+      "name": "get_addresses",
+      "description": "List the user's saved delivery addresses, one page at a time, with a resolved default.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "description": "Page number, 1-based.",
+            "minimum": 1,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "Addresses per page.",
+            "maximum": 10,
+            "default": 10
+          },
+          "explicitAddressId": {
+            "type": "string",
+            "description": "Saved address ID requested in the current turn."
+          },
+          "selectedAddressId": {
+            "type": "string",
+            "description": "Saved address ID selected earlier, for continuity."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_cart",
+      "description": "Get the current Instamart cart with all items and bill breakdown.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_delivery_status",
+      "description": "Fetch the delivery ETA and whether an Instamart order reached a final state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Delivery address ID for the order."
+          }
+        },
+        "required": [
+          "orderId",
+          "addressId"
+        ]
+      }
+    },
+    {
+      "name": "get_orders",
+      "description": "Swiggy Instamart order history: past orders and active orders.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Number of orders to fetch.",
+            "default": 10
+          },
+          "orderType": {
+            "type": "string",
+            "description": "Order type filter, e.g. DASH or INSTAMART.",
+            "default": "DASH"
+          },
+          "activeOnly": {
+            "type": "boolean",
+            "description": "Return only active or ongoing orders.",
+            "default": false
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Pagination cursor from data.nextCursor."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_payment_options",
+      "description": "Fetch the live payment methods currently available for the cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Food only: same addressId used for get_food_cart."
+          }
+        }
+      }
+    },
+    {
+      "name": "report_error",
+      "description": "Generate an error report for the Swiggy MCP team (pre-filled mailto link and summary).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Name of the tool that errored."
+          },
+          "domain": {
+            "type": "string",
+            "description": "MCP server where the error occurred; auto-detected when omitted."
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Error message the user saw."
+          },
+          "flowDescription": {
+            "type": "string",
+            "description": "Brief description of what the user was doing."
+          },
+          "toolContext": {
+            "type": "object",
+            "description": "Key-value identifiers from the failed call (orderId, cartId, ...)."
+          },
+          "userNotes": {
+            "type": "string",
+            "description": "Additional notes from the user."
+          }
+        },
+        "required": [
+          "tool",
+          "errorMessage"
+        ]
+      }
+    },
+    {
+      "name": "search_products",
+      "description": "Search products available at an address or guest coordinates, with variants.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Signed-in address ID from get_addresses."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Guest mode delivery latitude.",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Guest mode delivery longitude.",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "query": {
+            "type": "string",
+            "description": "Product name, category or brand.",
+            "minLength": 1
+          },
+          "offset": {
+            "type": "number",
+            "description": "Pagination offset.",
+            "default": 0
+          },
+          "filters": {
+            "type": "array",
+            "description": "Facet IDs (group:value) from availableFilters.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "track_order",
+      "description": "Track Swiggy Instamart order status in real time.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID to track."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude of the delivery address."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude of the delivery address."
+          }
+        },
+        "required": [
+          "orderId",
+          "lat",
+          "lng"
+        ]
+      }
+    },
+    {
+      "name": "update_cart",
+      "description": "Update the Instamart cart; the supplied list replaces the current cart contents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "selectedAddressId": {
+            "type": "string",
+            "description": "Delivery address ID from get_addresses."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Guest mode delivery latitude.",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Guest mode delivery longitude.",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "items": {
+            "type": "array",
+            "description": "Complete desired grocery list; omit an item to remove it.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "spinId": {
+                  "type": "string"
+                },
+                "skuId": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    },
+    {
+      "name": "your_go_to_items",
+      "description": "Fetch the user's frequently or recently ordered items for the selected address.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Address ID from get_addresses."
+          },
+          "offset": {
+            "type": "number",
+            "description": "Pagination offset.",
+            "default": 0
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      }
+    }
+  ]
+}
