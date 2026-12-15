@@ -17,7 +17,7 @@ You can sign in with a college email OTP, connect Swiggy (OAuth DCR + PKCE on lo
 | Swiggy logo | Take it from the brand-guidelines page (see open question Q1). |
 | Sections | Clearly labelled demo data (6 sections, staggered breaks); real data entered in admin later. |
 | Team section | Paridhi Jain (team leader), Dhruv Sanghavi (member), Nakul Dagade (member). |
-| Swiggy logo | Team-supplied official square SVG, stored unmodified at `apps/web/src/assets/brand/swiggy-square.svg`. |
+| Swiggy logo | Official square SVG downloaded by the team from Swiggy's Builders Club brand-guidelines page (confirmed 15 Dec), stored unmodified at `apps/web/src/assets/brand/swiggy-square.svg`. |
 | Email OTP sender (D4) | Dev uses Gmail SMTP (`smtp.gmail.com`) with a team member's address, set in local `.env`. |
 | Plan approval | Plan and dependency list approved by the team on 15 Dec 2026. |
 
