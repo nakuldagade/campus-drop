@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -58,6 +59,12 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 
 logger = structlog.get_logger("swiggy.mcp")
+
+# DPDP: at DEBUG the SDK logs every JSON-RPC message (tool arguments and results) and the HTTP
+# stack logs request lines. Pin them to WARNING so no log level setting can emit Swiggy payloads.
+PAYLOAD_LOGGERS = ("mcp", "mcp_types", "httpx2", "httpcore2", "httpx", "httpcore")
+for _name in PAYLOAD_LOGGERS:
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 T = TypeVar("T")
 MAX_TOOL_PAGES = 20

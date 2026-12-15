@@ -40,7 +40,7 @@ def test_full_lifecycle_logs_are_secret_free(
 ) -> None:
     user: User = make_user("logs")  # type: ignore[operator]
     secrets: set[str] = set()
-    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.DEBUG)  # root at DEBUG: the payload-logger pin must still hold
     with capture_logs() as logs:
         url, _ = oauth.start_authorization(user, None)
         q = authorize(url)
@@ -79,3 +79,10 @@ def test_full_lifecycle_logs_are_secret_free(
     audit_blob = repr(list(AuditEvent.objects.values()))
     for value in secrets | payload_markers:
         assert value not in audit_blob
+
+
+def test_sdk_and_http_loggers_are_pinned_above_debug() -> None:
+    from swiggy.client import PAYLOAD_LOGGERS
+
+    for name in PAYLOAD_LOGGERS:
+        assert logging.getLogger(name).getEffectiveLevel() >= logging.WARNING
