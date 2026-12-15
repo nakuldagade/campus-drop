@@ -1,25 +1,18 @@
-"""Fake Swiggy MCP server skeleton on :8765.
+"""Fake Swiggy MCP server on :8765 (MCP_MODE=fake). Run: `uv run python server.py`.
 
-The mcp-integration-engineer adds the four FastMCP mounts (/food /im /dineout /scenes), the fake
-OAuth endpoints and fixtures. This skeleton only serves /healthz so compose can health-check it.
+Mounts /food /im /dineout /scenes (Streamable HTTP, stateless) plus the fake OAuth endpoints.
+Fixtures are fictional; tool schemas are PROVISIONAL (see fixtures/*.json `_provenance`).
 """
 
 import os
 
 import uvicorn
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import JSONResponse
-from starlette.routing import Route
+
+from fake_mcp.app import create_app
 
 PORT = 8765
 
-
-async def healthz(request: Request) -> JSONResponse:
-    return JSONResponse({"status": "ok"})
-
-
-app = Starlette(routes=[Route("/healthz", healthz)])
+app = create_app()
 
 if __name__ == "__main__":
     uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=PORT)

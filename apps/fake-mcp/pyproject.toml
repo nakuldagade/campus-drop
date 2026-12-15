@@ -4,13 +4,20 @@ version = "0.0.0"
 description = "Fake Swiggy MCP server for tests and local dev (independent of apps/api)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "mcp>=1.9",
+  "mcp>=2.3,<3",
   "uvicorn>=0.34",
   "starlette>=0.46",
+  "jsonschema>=4.23",
 ]
 
 [dependency-groups]
-dev = ["ruff>=0.12", "mypy>=1.16", "pytest>=8.3", "pytest-asyncio>=1.0"]
+dev = [
+    "ruff>=0.12",
+    "mypy>=1.16",
+    "pytest>=8.3",
+    "pytest-asyncio>=1.0",
+    "types-jsonschema>=4.23",
+]
 
 [tool.uv]
 package = false
@@ -24,7 +31,7 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "RUF", "PT", "AS
 ignore = ["PLR2004"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S105", "S106"]
 
 [tool.mypy]
 python_version = "3.12"
