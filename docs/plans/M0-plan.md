@@ -107,3 +107,8 @@ The spec says STOP AND ASK before adding these. All are standard and most are al
 - **Q2 Team names/roles** for the landing page (you chose to send them).
 - **Q3 `/mcp` sign-in:** please run `/mcp` and authorize the four Swiggy servers so I can record `tools/list` fixtures.
 - **Q4 `.env`:** fill `DATABASE_URL`, `DIRECT_DATABASE_URL`, `DJANGO_SECRET_KEY`, `FERNET_KEYS`, `HASH_PEPPER`, `CONFIRMATION_TOKEN_SECRET` (+ a `TEST_DATABASE_URL` if you want tests on a separate Supabase DB).
+
+## Addendum (15 Dec, after scaffold)
+- Team approved the extra scaffold dependencies: `@hookform/resolvers`, `starlette` (fake-mcp), `types-jsonschema`, `globals`, `@eslint/js`, `@testing-library/*`.
+- Team approved versions: Tailwind v4, react-router v8, zod v4, TypeScript pinned ~5.9, ESLint pinned ^9.
+- Supabase connections verified by the team from their machine: transaction pooler :6543, session pooler :5432 (migrations and tests), all OK, Postgres 17.12, role can CREATE DATABASE.
