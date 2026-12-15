@@ -43,7 +43,7 @@ test.describe("public pages", () => {
     await expect(page.getByRole("note", { name: "Concept notice" })).toContainText(
       "Not an official Swiggy app",
     );
-    for (const n of ["Paridhi Jain", "Dhruv Sanghavi", "Nakul Dagade"]) {
+    for (const n of ["Paridhi Jain", "Nakul Dagade", "Dhruv Sanghavi"]) {
       await expect(page.getByText(n, { exact: true })).toBeVisible();
     }
     await expectNoHorizontalScroll(page);

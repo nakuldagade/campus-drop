@@ -31,7 +31,7 @@ export const sections: SectionsOut = {
       code: "DEMO-A",
       name: "Demo Section A",
       is_demo: true,
-      campus: { id: "c1", code: "DJSCE", name: "DJSCE Mumbai" },
+      campus: { id: "c1", code: "DJSCE", name: "SVKM DJSCE, Mumbai" },
       break_slots: [0, 1, 2, 3, 4].map((weekday) => ({
         weekday: weekday as 0,
         start_time: "12:45",
@@ -43,7 +43,7 @@ export const sections: SectionsOut = {
       code: "DEMO-B",
       name: "Demo Section B",
       is_demo: true,
-      campus: { id: "c1", code: "DJSCE", name: "DJSCE Mumbai" },
+      campus: { id: "c1", code: "DJSCE", name: "SVKM DJSCE, Mumbai" },
       break_slots: [],
     },
   ],

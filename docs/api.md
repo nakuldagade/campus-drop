@@ -31,7 +31,7 @@ Base path: `/api/v1`. JSON is snake_case, IDs are UUIDs, timestamps are RFC 3339
 Endpoints 9 to 13 (`swiggy/connect`, `auth/swiggy/callback`, `swiggy/status`, `swiggy/disconnect`, `dev/swiggy/tools`) are implemented in `apps/api/swiggy/api.py` and mounted from `config/api.py`.
 
 ## Management commands
-- `seed_demo`: DEV ONLY (refuses when `DEBUG` is False). Idempotent. Campus DJSCE (demo), gates 1 to 3, pickup point at gate 1, sections `DEMO-A`..`DEMO-F` ("Demo Section X", `is_demo=true`) with staggered Mon to Fri breaks, 2 marshals and 6 students on `@example.edu`.
+- `seed_demo`: DEV ONLY (refuses when `DEBUG` is False). Idempotent. Campus SVKM DJSCE, Mumbai (demo), gates 1 to 3, pickup point at gate 1, sections `DEMO-A`..`DEMO-F` ("Demo Section X", `is_demo=true`) with staggered Mon to Fri breaks, 2 marshals and 6 students on `@example.edu`.
 - `purge_expired`: retention (OTP 1 day, idempotency 24 h, audit 90 days, OAuth state 1 day). Run daily.
 - `enable_rls`: idempotently enables RLS (no policies) on every table. Run after adding apps whose tables post-date `core.0002_enable_rls`.
 

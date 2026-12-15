@@ -25,8 +25,8 @@ describe("LandingPage", () => {
       .map((li) => li.textContent);
     expect(items).toEqual([
       "Paridhi JainTeam leader",
-      "Dhruv SanghaviMember",
       "Nakul DagadeMember",
+      "Dhruv SanghaviMember",
     ]);
     expect(within(team).queryByRole("img")).not.toBeInTheDocument();
   });

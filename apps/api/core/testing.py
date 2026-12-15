@@ -80,7 +80,7 @@ def api() -> ApiClient:
 
 @pytest.fixture
 def campus(db: None) -> Campus:
-    return Campus.objects.create(code="DJSCE", name="SVKM DJSCETest", is_demo=True)
+    return Campus.objects.create(code="DJSCE", name="SVKM DJSCE, Mumbai (test)", is_demo=True)
 
 
 @pytest.fixture

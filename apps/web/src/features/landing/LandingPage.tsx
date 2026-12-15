@@ -6,8 +6,8 @@ import { linkButtonClass } from "@/components/ui/button";
 
 export const TEAM = [
   { name: "Paridhi Jain", role: "Team leader" },
-  { name: "Dhruv Sanghavi", role: "Member" },
   { name: "Nakul Dagade", role: "Member" },
+  { name: "Dhruv Sanghavi", role: "Member" },
 ] as const;
 
 // Campus facts as reported by the team (BUILD_PROMPT section 1). Do not add numbers here.
@@ -68,7 +68,7 @@ export function LandingPage() {
         <section className="hero-grid">
           <div className="mx-auto max-w-5xl space-y-6 px-4 pb-10 pt-6 lg:px-6 lg:pt-14">
             <p className="inline-block rounded-pill bg-brand-50 px-3 py-1 text-sm font-bold text-brand-text">
-              For DJSCE students
+              For SVKM DJSCE, Mumbai students
             </p>
             <h1 className="max-w-2xl text-4xl font-medium leading-tight text-ink lg:text-5xl">
               Lunch at the gate, <span className="text-brand-text">on time.</span>
@@ -198,9 +198,9 @@ export function LandingPage() {
         <div className="mx-auto max-w-5xl space-y-2 lg:px-6">
           <p className="font-extrabold">Campus Drop by INNOVENTORS</p>
           <p className="max-w-2xl text-sm text-white/85">
-            A concept by Team INNOVENTORS (DJSCE Mumbai) for Swiggy Food for Thought 2.0. This is
-            not an official Swiggy app and is not endorsed by Swiggy. Swiggy names and logos belong
-            to their owners.
+            A concept by Team INNOVENTORS (SVKM DJSCE, Mumbai) for Swiggy Food for Thought 2.0. This
+            is not an official Swiggy app and is not endorsed by Swiggy. Swiggy names and logos
+            belong to their owners.
           </p>
         </div>
       </footer>

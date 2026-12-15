@@ -66,7 +66,7 @@ Read results from `structuredContent` first, else the first content block (parse
 
 ## Food order journey (from the official recipe)
 1. `get_addresses()`. Use `resolution.defaultAddressId`, else the Home address, else the first.
-   - For Campus Drop, the host needs a saved address at SVKM DJSCEGate 1.
+   - For Campus Drop, the host needs a saved address at SVKM DJSCE Gate 1.
    - Onboarding offers `create_address` only after the user confirms the details.
 2. `search_restaurants(addressId, query)`. Keep `availabilityStatus == "OPEN"`.
 3. `get_restaurant_menu(addressId, restaurantId, page)` (paginated, with `hasMore`), or `search_menu`. Keep `inStock` items.

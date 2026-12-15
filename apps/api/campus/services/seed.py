@@ -26,7 +26,7 @@ def _hm(total: int) -> time:
 def seed_demo() -> dict[str, Any]:
     campus, _ = Campus.objects.update_or_create(
         code="DJSCE",
-        defaults={"name": "Dwarkadas J. Sanghvi College of Engineering", "is_demo": True},
+        defaults={"name": "SVKM DJSCE, Mumbai", "is_demo": True},
     )
     gates = {
         n: Gate.objects.update_or_create(campus=campus, number=n, defaults={"name": f"Gate {n}"})[0]

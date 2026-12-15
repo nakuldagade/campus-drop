@@ -18,7 +18,7 @@ const SECTIONS = {
       code: "DEMO-A",
       name: "Demo Section A",
       is_demo: true,
-      campus: { id: "c1", code: "DJSCE", name: "DJSCE Mumbai" },
+      campus: { id: "c1", code: "DJSCE", name: "SVKM DJSCE, Mumbai" },
       break_slots: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
         weekday,
         start_time: "12:45",
