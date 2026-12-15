@@ -10,11 +10,13 @@ from __future__ import annotations
 import logging
 import re
 import sys
-from collections.abc import MutableMapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from django.conf import settings
+
+if TYPE_CHECKING:
+    from collections.abc import MutableMapping
 
 SENSITIVE_KEY = re.compile(r"token|secret|password|authorization|code_verifier|otp|email", re.I)
 _HANDLER_NAME = "campus-drop-json"

@@ -10,7 +10,8 @@ from typing import Any
 
 import structlog
 from asgiref.sync import iscoroutinefunction, markcoroutinefunction
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
+from django.middleware.csrf import CsrfViewMiddleware
 
 REQUEST_ID_HEADER = "X-Request-ID"
 _RID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
@@ -102,3 +103,26 @@ class SecurityHeadersMiddleware(_AsyncCapable):
 
     async def _acall(self, request: HttpRequest) -> HttpResponse:
         return self._decorate(request, await self.get_response(request))  # type: ignore[misc]
+
+
+def _plain_view(request: HttpRequest) -> HttpResponse:  # pragma: no cover - never called
+    raise NotImplementedError
+
+
+class ApiCsrfViewMiddleware(CsrfViewMiddleware):
+    """Django CSRF for everything, including Ninja views.
+
+    Ninja marks its views csrf_exempt (it expects per-auth CSRF), which would leave anonymous
+    POSTs such as auth/email/start unprotected. For /api/ we ignore that flag.
+    """
+
+    def process_view(
+        self,
+        request: HttpRequest,
+        callback: Callable[..., Any],
+        callback_args: tuple[Any, ...],
+        callback_kwargs: dict[str, Any],
+    ) -> HttpResponseForbidden | None:
+        if request.path.startswith("/api/"):
+            callback = _plain_view
+        return super().process_view(request, callback, callback_args, callback_kwargs)

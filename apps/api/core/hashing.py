@@ -8,16 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from uuid import UUID
+from typing import TYPE_CHECKING
 
 from django.conf import settings
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 
 def hmac_hex(value: str) -> str:
     """64-char hex HMAC-SHA256 of `value` keyed with HASH_PEPPER."""
-    return hmac.new(
-        settings.HASH_PEPPER.encode(), value.encode(), hashlib.sha256
-    ).hexdigest()
+    return hmac.new(settings.HASH_PEPPER.encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
 def hash_user_id(user_id: UUID | str) -> str:

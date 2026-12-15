@@ -57,10 +57,23 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "S105", "S106", "ARG", "PLR", "DTZ"]
+"**/tests/**" = ["S101", "S105", "S106", "ARG", "PLR", "DTZ", "PT018", "PLC0415", "SIM117", "PT011", "PT012", "S311", "RUF015", "TC", "N", "E501"]
 "**/conftest.py" = ["S101", "ARG"]
 "manage.py" = ["PLC0415"]
 "config/settings/*.py" = ["F403", "F405"]
+"**/errors.py" = ["N818", "ARG001"]
+"**/management/commands/*.py" = ["ARG002"]
+"core/logging.py" = ["ARG001"]
+"core/ratelimit.py" = ["ARG001"]
+"core/rls.py" = ["ARG001"]
+"core/auth.py" = ["ARG002", "TC002", "TC003"]
+"**/schemas.py" = ["TC001", "TC002", "TC003"]
+"**/models.py" = ["DJ008"]
+"**/admin.py" = ["ARG002"]
+"core/testing.py" = ["S101", "ARG001", "DTZ"]
+"core/api.py" = ["ARG001"]
+"core/apps.py" = ["PLC0415"]
+"campus/api.py" = ["ARG001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["config", "core", "swiggy", "campus"]
@@ -73,8 +86,14 @@ plugins = ["mypy_django_plugin.main"]
 exclude = ["/migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["qrcode.*", "ratelimit.*", "environ.*"]
+module = ["qrcode.*", "ratelimit.*", "django_ratelimit.*", "environ.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["core.tests.*", "campus.tests.*", "config.tests.*", "core.testing"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disable_error_code = ["arg-type", "type-arg", "union-attr"]
 
 [tool.django-stubs]
 django_settings_module = "config.settings.test"

@@ -15,6 +15,7 @@ DEBUG = False
 SECRET_KEY = "test-only-secret-key-not-for-any-real-use"  # noqa: S105
 MCP_MODE = "fake"
 SWIGGY_MCP_BASE = "http://localhost:8765"
+COLLEGE_EMAIL_DOMAINS = ["svkmmumbai.onmicrosoft.com"]  # pinned: tests never depend on .env
 FERNET_KEYS = env.list("FERNET_KEYS", default=[])
 HASH_PEPPER = "test-pepper"
 CONFIRMATION_TOKEN_SECRET = "test-confirmation-secret"  # noqa: S105

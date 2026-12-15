@@ -191,9 +191,7 @@ def problem_response(
         body["retry_after_seconds"] = retry_after_seconds
     if extra:
         body.update(extra)
-    response = HttpResponse(
-        json.dumps(body), status=status, content_type=PROBLEM_CONTENT_TYPE
-    )
+    response = HttpResponse(json.dumps(body), status=status, content_type=PROBLEM_CONTENT_TYPE)
     if retry_after_seconds is not None:
         response["Retry-After"] = str(max(int(retry_after_seconds), 1))
     return response

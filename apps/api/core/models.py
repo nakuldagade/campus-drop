@@ -61,7 +61,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects: ClassVar[UserManager] = UserManager()  # type: ignore[assignment,misc]
+    objects: ClassVar[UserManager] = UserManager()
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: ClassVar[list[str]] = []
@@ -97,9 +97,7 @@ class Role(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "role"], name="core_role_user_role_uniq"),
-            models.CheckConstraint(
-                condition=Q(role__in=RoleName.values), name="core_role_valid"
-            ),
+            models.CheckConstraint(condition=Q(role__in=RoleName.values), name="core_role_valid"),
         ]
 
 
