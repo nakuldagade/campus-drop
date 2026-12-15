@@ -1,6 +1,6 @@
 ---
 name: swiggy-brand-ui
-description: Design system and UI rules for the Campus Drop by INNOVENTORS web app - Swiggy-familiar look (orange, charcoal, rounded cards, bottom tabs) inspired by mcp.swiggy.com/builders and the Swiggy consumer app, while keeping a distinct identity and following Swiggy brand guidelines for the Powered by Swiggy badge. Use for any frontend screen, component, copy or landing-page work.
+description: Design system and UI rules for the Campus Drop by INNOVENTORS web app - Swiggy-familiar look (orange, near-black ink, cream backgrounds, square buttons, bottom tabs) inspired by mcp.swiggy.com/builders and the Swiggy consumer app, while keeping a distinct identity and following Swiggy brand guidelines for the Powered by Swiggy badge. Use for any frontend screen, component, copy or landing-page work.
 ---
 
 # Campus Drop UI and brand
@@ -20,22 +20,30 @@ The app should feel familiar to anyone who uses the Swiggy app, and the landing 
 
 ## Tokens (`apps/web/src/design/tokens.css`, mirrored in `tailwind.config.ts`)
 
+> Updated 15 Dec per team decision to match Builders Club; BUILD_PROMPT's #FC8019/#3D4152 superseded. See `docs/adr/0009-visual-style-follows-builders-club.md`.
+
 | Token | Value | Use |
 |---|---|---|
-| `--brand` | `#FC8019` | Primary actions, highlights, progress |
-| `--brand-600` | `#E5700F` | Hover and pressed |
-| `--brand-50` | `#FFF1E6` | Tinted backgrounds, icon badges |
-| `--ink` | `#3D4152` | Headings and body text |
-| `--ink-2` | `#686B78` | Secondary text |
-| `--line` | `#E9E9EB` | Borders and dividers |
-| `--bg` | `#F8F8F8` | App background |
+| `--brand` | `#FF5200` | Primary actions, highlights, progress (decorative or on dark text only) |
+| `--brand-600` | `#E04A00` | Hover and pressed; focus ring |
+| `--brand-50` | `#FFEEE4` | Tinted backgrounds, icon badges |
+| `--ink` | `#10100F` | Headings, body text, text on orange (about 5.9:1) |
+| `--ink-2` | `#57534B` | Secondary text |
+| `--brand-text` | `#B83A00` | Any orange used as text (AA: 5.2:1 on cream) |
+| `--line` | `#D9D3C8` | Borders and dividers |
+| `--bg` / `--bg-2` | `#F7F2EA` / `#F1EDE6` | Cream app and section backgrounds |
+| `--dark` / `--dark-2` | `#10100F` / `#191917` | Dark sections, concept banner, footer |
 | `--card` | `#FFFFFF` | Cards |
-| `--success` | `#1BA672` | Paid, delivered, veg marker |
-| `--danger` | `#E43B4F` | Errors, non-veg marker |
-| `--radius` | 16px (cards), 12px (inputs), 999px (pills) | |
-| `--shadow` | `0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.06)` | |
+| `--success` / `--success-text` | `#1BA672` / `#0B6643` | Paid, delivered, veg marker / status text |
+| `--danger` / `--danger-text` | `#E43B4F` / `#B3213A` | Errors, non-veg marker / status text |
+| `--radius` | cards 2px, buttons and inputs 0 (square), pills 999px for icon badges only | |
+| `--shadow` | `0 1px 2px rgba(16,16,15,.05), 0 4px 16px rgba(16,16,15,.06)` | |
 
-- **Font:** Plus Jakarta Sans (headings 700/800, body 400/500), falling back to Inter and system-ui. **Do not bundle Swiggy's proprietary fonts.**
+- **Buttons:** primary is `#FF5200` with `#10100F` text, weight 700, square. Secondary is transparent with a 0.8px ink border at about 35% opacity. The nav CTA is uppercase.
+- **Landing H1:** weight 500, ink, with one accent word (use `--brand-text`, not `--brand`, so it meets AA).
+- **Primitives:** shadcn/ui on Radix (Button, Input, Label, Checkbox, RadioGroup, Switch, AlertDialog). Native `<select>` for the section picker.
+
+- **Font:** Plus Jakarta Sans (headings 700/800, body 400/500), falling back to Inter and system-ui. **Do not bundle Swiggy's proprietary fonts, or Gilroy (Builders' commercial font).**
 - **Type scale:** 12, 14, 16, 18, 22, 28, 36, 48. Body is 14–16 on mobile.
 - **Spacing:** a 4 px base. Screen padding is 16 px on mobile and 24 px on desktop.
 
