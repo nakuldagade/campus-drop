@@ -1,0 +1,105 @@
+[project]
+name = "campus-drop-api"
+version = "0.0.0"
+description = "Campus Drop by INNOVENTORS: Django + Ninja API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "django>=5.2,<6",
+  "django-ninja>=1.4",
+  "mcp>=1.9",
+  "httpx>=0.28",
+  "cryptography>=45",
+  "structlog>=25",
+  "django-ratelimit>=4.1",
+  "qrcode>=8",
+  "psycopg[binary]>=3.2",
+  "uvicorn>=0.34",
+  "django-environ>=0.12",
+  "django-cors-headers>=4.7",
+  "jsonschema>=4.23",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-django>=4.11",
+  "pytest-asyncio>=1.0",
+  "pytest-cov>=6",
+  "respx>=0.22",
+  "factory-boy>=3.3",
+  "freezegun>=1.5",
+  "hypothesis>=6.130",
+  "ruff>=0.12",
+  "mypy>=1.16",
+  "django-stubs[compatible-mypy]>=5.2",
+  "types-jsonschema>=4.23",
+]
+
+[tool.uv]
+package = false
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "DJ", "SIM", "RUF", "PT", "ASYNC", "T20",
+  "PL", "TID", "ARG", "PERF", "DTZ", "RET", "TCH",
+]
+ignore = [
+  "PLR2004",  # magic numbers in comparisons
+  "PLR0913",  # many args (services take typed inputs)
+  "RUF012",   # mutable class attrs (Django Meta/admin idioms)
+  "DJ001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "ARG", "PLR", "DTZ"]
+"**/conftest.py" = ["S101", "ARG"]
+"manage.py" = ["PLC0415"]
+"config/settings/*.py" = ["F403", "F405"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core", "swiggy", "campus"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["/migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["qrcode.*", "ratelimit.*", "environ.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["config", "core", "swiggy", "campus"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --strict-config -m 'not e2e and not live'"
+markers = [
+  "e2e: end-to-end journeys against the fake MCP (run explicitly with -m e2e)",
+  "live: touches live Swiggy or a live LLM. Human-only, never run in CI",
+]
+filterwarnings = ["error::DeprecationWarning:config.*"]
+
+# ---------------------------------------------------------------- coverage
+[tool.coverage.run]
+source = ["config", "core", "swiggy", "campus"]
+branch = true
+omit = ["*/migrations/*", "*/tests/*", "manage.py", "*/settings/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
