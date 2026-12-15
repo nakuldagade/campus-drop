@@ -17,13 +17,17 @@ The live docs at https://mcp.swiggy.com/builders/llms.txt and the live `tools/li
 ## OAuth 2.1 + PKCE (`apps/api/swiggy/oauth.py`)
 - Discovery: `GET {base}/.well-known/oauth-authorization-server` (cache it).
 - Client registration (once per environment): `POST {base}/auth/register` (RFC 7591) with our exact `redirect_uris`. Persist the returned `client_id` in `SwiggyOAuthClient`. You do not apply for a client ID.
+  - Live docs (15 Dec) do **not** document the DCR request/response bodies or the logout body. We send the RFC 7591 fields; confirm against live and record the result here.
 - Redirect URI rules: HTTPS, except `http://localhost` for local development. Matching is exact with no wildcards. New hosted URIs are registered by emailing builders@swiggy.in.
-- Authorize: `GET {base}/auth/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `code_challenge` (S256), `code_challenge_method=S256`, `state`, and `scope="mcp:tools mcp:resources mcp:prompts"`.
+- Authorize: `GET {base}/auth/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `code_challenge` (S256), `code_challenge_method=S256`, `state`, and `scope="mcp:tools mcp:resources mcp:prompts"` (the live example uses `scope=mcp:tools`; both are valid).
   - Store `state` and `code_verifier` server-side (DB or a signed session), bound to the app user, with a 10-minute expiry.
 - Callback: verify `state`, then `POST {base}/auth/token` with a JSON body: `grant_type=authorization_code`, `code`, `code_verifier`, `redirect_uri`.
+  - The live token examples show no `client_id`; we also send `client_id` (OAuth 2.1 public client). Drop it if live rejects it.
   - The code is single-use and expires in 120 s, so exchange it immediately.
 - Store `access_token` and `refresh_token` **Fernet-encrypted**. Set `expires_at = now + expires_in`, always read from each response and never assumed.
-- Refresh when 60 s or less remain: `POST /auth/token` with `{grant_type: "refresh_token", refresh_token}`.
+  - Live examples: code grant `expires_in` 432000 (5 days); refresh grant 2592000 (30 days) and no `scope` (keep the stored one). The refresh token currently equals the new access token; persist both anyway.
+  - If `expires_in` is missing, treat the token as expiring now (refresh on next use).
+- Refresh when 60 s or less remain: `POST /auth/token` with `{grant_type: "refresh_token", refresh_token}` (live also allows an optional `user_id`, which must match the issued user; we omit it).
   - Refresh tokens **rotate**: persist the new one atomically with `select_for_update`.
   - `invalid_grant` means re-authorize; do not retry. `500` means retry with backoff.
 - Logout: `POST {base}/auth/logout`, then mark the connection revoked and delete the tokens.
@@ -35,16 +39,19 @@ The live docs at https://mcp.swiggy.com/builders/llms.txt and the live `tools/li
 |---|---|---|
 | HTTP 401 or JSON-RPC -32001 | `SwiggyAuthExpired` | Refresh once, rebuild the transport, retry once. If that fails, raise `SwiggyReauthRequired`. |
 | 419 | `SwiggySessionRevoked` | Full re-authorization (phone and OTP). |
-| 403 | `SwiggyScopeError` | Re-authorize with full scopes. |
+| 403 or -32003 | `SwiggyScopeError` | Re-authorize with full scopes. |
 | 429 or -32000 | `SwiggyRateLimited(retry_after)` | Honour `Retry-After` (default 30 s). Don't stack it with backoff. |
 | 5xx, -32603, transport failure | `SwiggyUpstreamError` | Retriable for safe tool classes only. |
-| other 4xx | `SwiggyClientError` | Not retriable. |
-| `isError` in the tool result | `SwiggyToolError(message)` | Map known messages: restaurant closed, minimum order not met, coupon needs online payment. |
+| 400 (`Invalid…` / `Missing…`) and other 4xx | `SwiggyClientError` | Not retriable; our defect if args passed jsonschema. |
+| `isError: true`, or HTTP 200 with `{success:false, error:{message, reportId?, reportHint?}}` | `SwiggyToolError(message, report_id)` | **Terminal, never retried.** Check both signals. Map known messages: restaurant closed, minimum order not met, coupon needs online payment. Log `reportId` only, never `message`/`reportHint`. |
 
 Branch on HTTP or transport status. The error envelope has no symbolic code.
 
+Read results from `structuredContent` first, else the first content block (parse `text` as JSON when it parses).
+
 ## Retry policy (`apps/api/swiggy/retry.py`)
 - **Safe to retry** (exponential backoff: 500 ms base, doubling, up to 30% jitter, max 4 attempts, 30 s wall clock):
+  - Live pages disagree: the errors page says up to 5 retries with an 8 s cap; ship-to-production says 4 attempts, 30 s wall clock. We use the stricter one (ADR 0006) until Swiggy confirms.
   - Reads: `get_addresses`, `search_restaurants`, `get_restaurant_menu`, `search_menu`, `get_food_cart`, `fetch_food_coupons`, `get_food_orders`, `track_food_order`, `get_payment_options`, and all `search_*`/`get_*`/`discover_*` tools.
   - Cart mutations that set absolute state: `update_food_cart`, `flush_food_cart`, `apply_food_coupon`.
 - **Never auto-retry**: `place_food_order`, `checkout`, `book_table`, `place_event_order`.
@@ -52,14 +59,14 @@ Branch on HTTP or transport status. The error envelope has no symbolic code.
   - Guard with a DB row lock on the room and a status transition `AWAITING_CONFIRM → PLACING`. A second request in `PLACING` returns 409.
 
 ## Tool registry
-- At startup and every 10 min, call `tools/list` for each server. Cache name → JSON Schema.
+- Call `tools/list` per server and cache name → JSON Schema for 10 min. **`tools/list` is per user** and may omit or add tools: cache per connection, never share between users, never hard-code a tool list.
 - Validate arguments with `jsonschema` before calling. Fail fast with `SwiggyClientError` if a tool we depend on disappears, and alert in logs.
 - Typed wrappers live in `apps/api/swiggy/tools/<server>.py`: one async function per tool we use, with Pydantic models (`model_config = ConfigDict(extra="allow")`) and tolerant parsing.
 - Use the `new-mcp-tool` skill to add a wrapper.
 
 ## Food order journey (from the official recipe)
 1. `get_addresses()`. Use `resolution.defaultAddressId`, else the Home address, else the first.
-   - For Campus Drop, the host needs a saved address at DJSCE Gate 1.
+   - For Campus Drop, the host needs a saved address at SVKM DJSCEGate 1.
    - Onboarding offers `create_address` only after the user confirms the details.
 2. `search_restaurants(addressId, query)`. Keep `availabilityStatus == "OPEN"`.
 3. `get_restaurant_menu(addressId, restaurantId, page)` (paginated, with `hasMore`), or `search_menu`. Keep `inStock` items.
