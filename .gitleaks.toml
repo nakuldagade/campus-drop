@@ -1,0 +1,8 @@
+title = "Campus Drop gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Template placeholders only. Real secrets live in the untracked local env file."
+paths = ['''(^|/)\.env\.example$''']

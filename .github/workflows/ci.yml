@@ -1,0 +1,186 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MCP_MODE: fake # CLAUDE.md rule 9: all automated tests run against the fake MCP
+  UV_VERSION: "0.11.26"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: |
+            apps/api/uv.lock
+            apps/fake-mcp/uv.lock
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: uv sync --frozen
+        working-directory: apps/fake-mcp
+      - run: pnpm install --frozen-lockfile
+      - name: ruff (api)
+        run: uv run ruff check . && uv run ruff format --check .
+        working-directory: apps/api
+      - name: ruff (fake-mcp)
+        run: uv run ruff check . && uv run ruff format --check .
+        working-directory: apps/fake-mcp
+      - name: eslint (web)
+        run: pnpm -C apps/web lint
+      - name: prettier
+        run: pnpm format:check
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: |
+            apps/api/uv.lock
+            apps/fake-mcp/uv.lock
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: uv sync --frozen
+        working-directory: apps/fake-mcp
+      - run: pnpm install --frozen-lockfile
+      - name: mypy (api)
+        run: uv run mypy .
+        working-directory: apps/api
+      - name: mypy (fake-mcp)
+        run: uv run mypy .
+        working-directory: apps/fake-mcp
+      - name: tsc (web)
+        run: pnpm -C apps/web typecheck
+      - name: tsc (api-client)
+        run: pnpm -C packages/api-client typecheck
+      - name: Generated API client is up to date
+        run: |
+          (cd apps/api && uv run python manage.py runserver 8000 --noreload >/tmp/api.log 2>&1 &)
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8000/api/v1/healthz >/dev/null && break
+            sleep 1
+          done
+          pnpm -C packages/api-client generate
+          git diff --exit-code -- packages/api-client/src/schema.d.ts
+
+  test-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # CI-only throwaway database: trust auth, so no password is stored anywhere.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+      DB_SSLMODE: disable
+      TEST_RUN_ID: ${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - name: pytest
+        run: uv run pytest -q --cov --cov-report=term-missing --cov-report=xml
+        working-directory: apps/api
+      - name: pytest (fake-mcp)
+        run: |
+          uv sync --frozen
+          uv run pytest -q
+        working-directory: apps/fake-mcp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-coverage
+          path: apps/api/coverage.xml
+          if-no-files-found: ignore
+
+  test-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C apps/web test --run
+
+  # TODO(qa-engineer): add an `e2e` job once the first Playwright spec exists:
+  #   docker compose -f infra/docker-compose.yml up -d --wait, then `pnpm -C apps/web e2e`,
+  #   uploading apps/web/playwright-report as an artifact on failure. Needs a Postgres service or a
+  #   CI-only database for the api container, since compose has no DB service (ADR 0003).
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C apps/web build
+      - name: Bundle must not contain secrets or backend-only strings
+        run: |
+          set -u
+          fail=0
+          for s in 'mcp.swiggy.com' 'GEMINI' 'GROQ' 'access_token' 'refresh_token' 'postgres://'; do
+            if grep -rIlF -- "$s" apps/web/dist; then
+              echo "::error::Found forbidden string '$s' in apps/web/dist"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            | tar -xz -C /usr/local/bin gitleaks
+      - run: gitleaks detect --no-banner --redact --verbose
