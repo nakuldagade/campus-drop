@@ -34,7 +34,8 @@ OTP_TTL = timedelta(minutes=10)
 OTP_MAX_ATTEMPTS = 5
 RESEND_COOLDOWN_SECONDS = 60
 MAX_STARTS_PER_EMAIL_PER_HOUR = 5
-MAX_STARTS_PER_IP_PER_HOUR = 20
+# Per-IP is abuse-level only (students share campus NAT); per-email limits are the real control.
+MAX_STARTS_PER_IP_PER_HOUR = 200
 
 
 @dataclass(frozen=True)
@@ -92,22 +93,28 @@ def start_otp(raw_email: str, ip: str) -> OtpStarted:
         otp = EmailOTP(email_hash=email_h, ip_hash=ip_h, expires_at=now + OTP_TTL)
         otp.code_hash = code_hash(otp.id, code)
         otp.save()
-        try:
-            send_mail(
-                subject="Your Campus Drop sign-in code",
-                message=(
-                    f"Your Campus Drop code is {code}. It expires in 10 minutes.\n\n"
-                    "If you did not ask for it, ignore this email. If it landed in Junk or "
-                    "Quarantine, mark it as not junk."
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                fail_silently=False,
-            )
-        except Exception as exc:
-            # Raising inside atomic() rolls the row back: a failed send does not burn quota.
-            logger.error("otp_email_failed", error_class=type(exc).__name__)
-            raise EmailUnavailable() from exc
+
+    # The row is committed and the advisory lock released before SMTP, so a slow mail server
+    # never holds a DB connection or serialises other starts for this email.
+    try:
+        send_mail(
+            subject="Your Campus Drop sign-in code",
+            message=(
+                f"Your Campus Drop code is {code}. It expires in 10 minutes.\n\n"
+                "If you did not ask for it, ignore this email. If it landed in Junk or "
+                "Quarantine, mark it as not junk."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception as exc:
+        # The code never reached the user: delete it so it cannot be guessed and the failed
+        # send does not count against the hourly quotas. Codes this start invalidated stay
+        # invalidated; the user simply asks for a new one.
+        logger.error("otp_email_failed", error_class=type(exc).__name__)
+        EmailOTP.objects.filter(pk=otp.pk).delete()
+        raise EmailUnavailable() from exc
     return OtpStarted()
 
 

@@ -3,6 +3,7 @@ from unittest import mock
 
 import pytest
 from django.core import mail
+from django.db import connection
 from django.utils import timezone
 from freezegun import freeze_time
 
@@ -15,7 +16,7 @@ from core.errors import (
     OtpInvalid,
     RateLimited,
 )
-from core.hashing import hash_email
+from core.hashing import hash_email, hmac_hex
 from core.models import AuditEvent, Consent, EmailOTP, User
 from core.services import otp
 from core.testing import last_code
@@ -72,10 +73,15 @@ def test_five_per_hour_per_email() -> None:
         otp.start_otp(EMAIL, "1.1.1.1")
 
 
-def test_twenty_per_hour_per_ip() -> None:
+def test_per_ip_limit_is_abuse_level_for_campus_nat() -> None:
     with freeze_time("2026-12-15 10:00:00"):
-        for i in range(20):
-            otp.start_otp(f"u{i}@svkmmumbai.onmicrosoft.com", "9.9.9.9")
+        for i in range(otp.MAX_STARTS_PER_IP_PER_HOUR):
+            EmailOTP.objects.create(
+                email_hash=f"h{i}",
+                code_hash="c",
+                ip_hash=hmac_hex("ip:9.9.9.9"),
+                expires_at=timezone.now() + timedelta(minutes=5),
+            )
         with pytest.raises(RateLimited):
             otp.start_otp("another@svkmmumbai.onmicrosoft.com", "9.9.9.9")
         otp.start_otp("another@svkmmumbai.onmicrosoft.com", "8.8.8.8")
@@ -151,3 +157,28 @@ def test_mail_failure_returns_503_and_does_not_burn_quota() -> None:
 def test_otp_row_expires_in_the_future_only() -> None:
     otp.start_otp(EMAIL, "1.1.1.1")
     assert EmailOTP.objects.get().expires_at > timezone.now()
+
+
+def test_start_mails_after_commit_and_failure_leaves_no_usable_code() -> None:
+    """SMTP runs outside the transaction; a failed send deletes the row so nothing is guessable."""
+    seen: list[bool] = []
+
+    def failing(*args: object, **kwargs: object) -> None:
+        seen.append(len(connection.savepoint_ids))
+        assert EmailOTP.objects.count() == 1  # committed row is visible before the send
+        raise OSError("smtp down")
+
+    otp.start_otp(EMAIL, "1.1.1.1")
+    old = last_code()
+    with freeze_time(timezone.now() + timedelta(seconds=61)):
+        with mock.patch("core.services.otp.send_mail", side_effect=failing):
+            with pytest.raises(EmailUnavailable):
+                otp.start_otp(EMAIL, "1.1.1.1")
+    # pytest-django wraps the test in a transaction; the service's own atomic block (a
+    # savepoint here) must already be closed when the mail goes out.
+    assert seen == [0]
+    assert (
+        EmailOTP.objects.filter(consumed_at__isnull=True, invalidated_at__isnull=True).count() == 0
+    )
+    with pytest.raises(OtpInvalid):
+        otp.verify_otp(EMAIL, old)  # earlier code was superseded; documented behaviour
