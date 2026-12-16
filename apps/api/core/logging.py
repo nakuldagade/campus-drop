@@ -53,6 +53,9 @@ def _shared_processors() -> list[Any]:
     ]
 
 
+PAYLOAD_LOGGERS = ("mcp", "mcp_types", "httpx2", "httpcore2", "httpx", "httpcore")
+
+
 def configure_logging() -> None:
     """Idempotent. Routes structlog and stdlib logging through the same JSON pipeline."""
     structlog.configure(
@@ -77,6 +80,9 @@ def configure_logging() -> None:
     handler.setFormatter(formatter)
     root.addHandler(handler)
     root.setLevel(getattr(settings, "LOG_LEVEL", "INFO"))
+    # DPDP: HTTP and MCP SDK loggers emit request lines and JSON-RPC payloads at DEBUG.
+    for name in PAYLOAD_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:

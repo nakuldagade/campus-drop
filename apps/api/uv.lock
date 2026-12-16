@@ -132,7 +132,7 @@ requires-dist = [
     { name = "django-ratelimit", specifier = ">=4.1" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "jsonschema", specifier = ">=4.23" },
-    { name = "mcp", specifier = ">=1.9" },
+    { name = "mcp", specifier = ">=2.3,<3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "qrcode", specifier = ">=8" },
     { name = "structlog", specifier = ">=25" },

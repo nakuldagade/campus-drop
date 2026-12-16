@@ -31,6 +31,9 @@ services:
     build:
       context: ..
       dockerfile: infra/Dockerfile.fake-mcp
+    environment:
+      # The browser follows the fake OAuth redirect, so it must be a host-reachable URL.
+      FAKE_PUBLIC_BASE_URL: http://localhost:8765
     ports: ["8765:8765"]
     healthcheck:
       test:
