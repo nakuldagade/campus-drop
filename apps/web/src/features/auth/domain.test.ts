@@ -19,7 +19,10 @@ describe("college email rule", () => {
 describe("safeNext", () => {
   it("keeps relative app paths only", () => {
     expect(safeNext("/profile")).toBe("/profile");
+    expect(safeNext("/profile?swiggy=connected")).toBe("/profile?swiggy=connected");
     expect(safeNext("//evil.com")).toBe("/app");
+    expect(safeNext("/\\evil.com")).toBe("/app");
+    expect(safeNext("/a?next=https://evil.com")).toBe("/app");
     expect(safeNext("https://evil.com")).toBe("/app");
     expect(safeNext(null, "/x")).toBe("/x");
   });

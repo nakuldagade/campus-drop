@@ -20,7 +20,7 @@ export function RequireAuth() {
   }
   if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
   if (me.data === null) {
-    const next = encodeURIComponent(location.pathname);
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
     return <Navigate to={`/signin?next=${next}`} replace />;
   }
   return <Outlet />;
