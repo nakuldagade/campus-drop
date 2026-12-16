@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  server: { port: 5173, strictPort: true, host: true },
+  server: { port: 5173, strictPort: true, host: process.env.VITE_DEV_HOST === "1" }, // LAN exposure is opt-in
   test: {
     environment: "jsdom",
     globals: true,
