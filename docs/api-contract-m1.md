@@ -586,3 +586,12 @@ General rules are as in M0:
 | DPDP | Payload-free audit and status events. Hashed pickup codes. Fernet VPA. Payment echo fields wiped at terminal. Addresses never stored (only `address_id`). Retention in section 5 |
 | Brand | `powered_by_swiggy` flag on every Swiggy-derived response. The UI places the badge next to results, cart, confirmation and tracking. Batching is labelled "Requires Swiggy dispatch integration" |
 | Swiggy-internal | Dispatch batching, scheduled delivery, shared carts, student pricing and in-app cancellation are listed in `docs/swiggy-dependencies.md` |
+
+## 8. Deviations from the live samples (2026-12-16, `docs/swiggy-live-samples-2026-12-16.md`)
+
+Agreed by the coordinator; they supersede ADR 0015 point 4 and the `orderable` comment in section 3.
+
+1. **Orderable rule.** `MenuItemOut.orderable` is true when the item is in stock (`inStock` is `1`; an absent key is not confirmed, so false), every variation group has a `default: 1` in-stock choice, and no addon group is mandatory (`minAddons > 0`). Items with only optional addons stay orderable without addons.
+2. **Line price.** `unit_price_paise` is the base price plus the additive prices of the default variations, from the host-token menu cache. `CartLine.variants` (JSON, `[{group_id, variation_id}]`) stores those defaults, and sync sends them as `variants` in `update_food_cart`. The model gains this column (not in section 5).
+3. **Empty address list.** `GET swiggy/addresses` returns `{addresses: [], page: 1, has_more: false, ...}` with 200 when Swiggy reports `no_saved_address`. The UI shows "Save your campus address in the Swiggy app, then come back."
+4. **Payment options.** `GET rooms/{code}/payment-options` adds `any_available: boolean`. When `allMethods` is empty or `agenticPaymentEligible` is false, `upi` is false. `cod` is true only when Swiggy returns a `cod` entry. If neither is true, `any_available` is false and the UI shows "No payment method available".

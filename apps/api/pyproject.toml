@@ -77,9 +77,13 @@ ignore = [
 "core/api.py" = ["ARG001"]
 "core/apps.py" = ["PLC0415"]
 "campus/api.py" = ["ARG001"]
+"copilot/llm/base.py" = ["N818"]
+"copilot/api.py" = ["ARG001"]
+"copilot/evals/**" = ["S101", "T20", "PLR", "S311"]
+"drop/api.py" = ["ARG001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["config", "core", "swiggy", "campus"]
+known-first-party = ["config", "core", "swiggy", "campus", "drop", "copilot"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -93,7 +97,7 @@ module = ["qrcode.*", "ratelimit.*", "django_ratelimit.*", "environ.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["core.tests.*", "campus.tests.*", "config.tests.*", "core.testing"]
+module = ["core.tests.*", "campus.tests.*", "config.tests.*", "drop.tests.*", "copilot.tests.*", "copilot.evals.*", "core.testing"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 disable_error_code = ["arg-type", "type-arg", "union-attr"]
@@ -105,7 +109,7 @@ django_settings_module = "config.settings.test"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
-testpaths = ["config", "core", "swiggy", "campus"]
+testpaths = ["config", "core", "swiggy", "campus", "drop", "copilot"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra --strict-markers --strict-config -m 'not e2e and not live'"
@@ -117,7 +121,7 @@ filterwarnings = ["error::DeprecationWarning:config.*"]
 
 # ---------------------------------------------------------------- coverage
 [tool.coverage.run]
-source = ["config", "core", "swiggy", "campus"]
+source = ["config", "core", "swiggy", "campus", "drop", "copilot"]
 branch = true
 omit = ["*/migrations/*", "*/tests/*", "manage.py", "*/settings/*"]
 
