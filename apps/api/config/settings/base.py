@@ -31,6 +31,8 @@ INSTALLED_APPS = [
     "core",
     "swiggy",
     "campus",
+    "drop",
+    "copilot",
 ]
 
 MIDDLEWARE = [
@@ -142,6 +144,8 @@ EMAIL_HOST_USER: str = env.str("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD: str = env.str("EMAIL_HOST_PASSWORD", default="")
 EMAIL_TIMEOUT = 10
 
+ADMIN_ENABLED: bool = env.bool("ADMIN_ENABLED", default=True)  # prod default is False
+
 # ---- Cache / rate limits (ADR 0002: Django DB cache, no Redis) ---------------------------------
 CACHES = {
     "default": {
@@ -150,6 +154,18 @@ CACHES = {
     }
 }
 RATELIMIT_USE_CACHE = "default"
+# Number of reverse proxies in front of the app. 0 = trust REMOTE_ADDR only (X-Forwarded-For is
+# client-controlled and ignored). Set in prod to the real hop count.
+TRUSTED_PROXY_COUNT: int = env.int("TRUSTED_PROXY_COUNT", default=0)
+RATELIMIT_IP_META_KEY = "core.ratelimit.client_ip"
+# Accepted for the pilot (ADR 0002): DatabaseCache incr is get-then-set, so concurrent requests can
+# under-count a little. OTP guessing stays bounded by the per-row attempts counter in core.otp.
+
+# An IN_PROGRESS idempotency row older than this is treated as a crashed attempt and reclaimable.
+IDEMPOTENCY_IN_PROGRESS_TTL_SECONDS: int = env.int(
+    "IDEMPOTENCY_IN_PROGRESS_TTL_SECONDS", default=120
+)
+REVOKED_CONNECTION_RETENTION_DAYS: int = env.int("REVOKED_CONNECTION_RETENTION_DAYS", default=30)
 
 # ---- Logging: structlog JSON with key redaction, wired in core.logging.configure_logging() ----
 LOG_LEVEL: str = env.str("LOG_LEVEL", default="INFO")
@@ -162,3 +178,14 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---- M1 Campus Drop (docs/api-contract-m1.md section 6) ---------------------------------------
+DROP_DELIVERY_OFFSET_MIN: int = env.int("DROP_DELIVERY_OFFSET_MIN", default=5)
+DROP_CUTOFF_LEAD_MIN: int = env.int("DROP_CUTOFF_LEAD_MIN", default=35)
+# Our product rule, not a Swiggy limit; never raise above 100000 without an ADR.
+DROP_CART_CAP_PAISE: int = min(env.int("DROP_CART_CAP_PAISE", default=100_000), 100_000)
+CONFIRMATION_TOKEN_TTL_SECONDS: int = env.int("CONFIRMATION_TOKEN_TTL_SECONDS", default=300)
+PAYMENT_POLL_MIN_MS: int = max(env.int("PAYMENT_POLL_MIN_MS", default=5000), 5000)
+PAYMENT_WALL_CLOCK_CAP_SECONDS: int = env.int("PAYMENT_WALL_CLOCK_CAP_SECONDS", default=300)
+TRACK_POLL_MIN_SECONDS: int = max(env.int("TRACK_POLL_MIN_SECONDS", default=10), 10)
+PLACEMENT_RECONCILE_WINDOW_SECONDS: int = env.int("PLACEMENT_RECONCILE_WINDOW_SECONDS", default=600)
