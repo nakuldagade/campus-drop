@@ -1,7 +1,8 @@
 """Fake Swiggy MCP server on :8765 (MCP_MODE=fake). Run: `uv run python server.py`.
 
 Mounts /food /im /dineout /scenes (Streamable HTTP, stateless) plus the fake OAuth endpoints.
-Fixtures are fictional. Food/Dineout/Scenes schemas are live (2026-12-16); see per-tool `_provenance`.
+Fixtures are fictional. Food/Dineout/Scenes input schemas are live (2026-12-16); see each
+tool's `_provenance`. Control: /_fake/arm, /_fake/reset, /_fake/pay/{paasId}.
 """
 
 import os

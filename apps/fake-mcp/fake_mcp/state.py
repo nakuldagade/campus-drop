@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
 import secrets
 import threading
 import time
@@ -16,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from fake_mcp.domain import DOMAIN_SCENARIOS
-from fake_mcp.domain.world import World
+from fake_mcp.domain.world import Payment, World
 
 ACCESS_TTL_SECONDS = 432_000  # live authorization_code example: 5 days
 # Live refresh example: expires_in 2592000 (30 days). The fake mints refreshed access tokens with
@@ -90,6 +91,7 @@ class ArmedScenario:
     remaining: int
     retry_after: str | None = None
     tool: str | None = None  # only fires on tools/call of this tool; None = any tools/* request
+    user: str | None = None  # only fires for this fake user id; None = anyone
 
 
 @dataclass
@@ -104,10 +106,18 @@ class FakeState:
     armed: dict[str, list[ArmedScenario]] = field(default_factory=dict)
     worlds: dict[str, World] = field(default_factory=dict)  # per fake user id
     polls_to_success: int = 2  # check_payment_status: PENDING this many times, then SUCCESS
+    track_step_seconds: float = field(
+        default_factory=lambda: float(os.environ.get("FAKE_TRACK_STEP_SECONDS", "15"))
+    )
+    public_base: str = field(
+        default_factory=lambda: os.environ.get(
+            "FAKE_PUBLIC_BASE_URL", "http://localhost:8765"
+        ).rstrip("/")
+    )
     _lock: threading.RLock = field(default_factory=threading.RLock)
 
     # ------------------------------------------------------------------ scenarios
-    def arm(
+    def arm(  # noqa: PLR0913 - keyword-only filters
         self,
         target: str,
         name: str,
@@ -115,19 +125,26 @@ class FakeState:
         times: int = 1,
         retry_after: str | None = None,
         tool: str | None = None,
+        user: str | None = None,
     ) -> None:
         if name not in SCENARIOS.get(target, frozenset()):
             raise ValueError(f"unknown scenario {target}:{name}")
         with self._lock:
-            self.armed.setdefault(target, []).append(ArmedScenario(name, times, retry_after, tool))
+            self.armed.setdefault(target, []).append(
+                ArmedScenario(name, times, retry_after, tool, user)
+            )
 
-    def take(self, target: str, tool: str | None = None) -> ArmedScenario | None:
+    def take(
+        self, target: str, tool: str | None = None, *, user: str | None = None
+    ) -> ArmedScenario | None:
         """Consume one use of the oldest armed scenario for `target` that matches `tool`
-        (the tools/call name, or None for tools/list and non-MCP targets)."""
+        (the tools/call name, or None for tools/list and non-MCP targets) and `user`."""
         with self._lock:
             queue = self.armed.get(target, [])
             queue[:] = [a for a in queue if a.remaining > 0]
             for armed in queue:
+                if armed.user is not None and armed.user != user:
+                    continue
                 if armed.tool is None or armed.tool == tool:
                     armed.remaining -= 1
                     return armed
@@ -140,6 +157,15 @@ class FakeState:
     def world(self, user_id: str) -> World:
         with self._lock:
             return self.worlds.setdefault(user_id, World())
+
+    def find_payment(self, paas_id: str) -> Payment | None:
+        """A payment by paasId across all fake users (pay page)."""
+        with self._lock:
+            for world in self.worlds.values():
+                payment = world.payments.get(paas_id)
+                if payment is not None:
+                    return payment
+            return None
 
     def user_for(self, token: str) -> str | None:
         with self._lock:

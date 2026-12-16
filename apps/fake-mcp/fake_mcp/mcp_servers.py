@@ -10,9 +10,9 @@ behaviour in fake_mcp.domain (Food, Dineout, Scenes). Tools without fake behavio
 widget-only tools) return a fictional placeholder.
 
 X-Fake-Scenario may carry several comma-separated names. HTTP and JSON-RPC scenarios short-circuit
-in the gate; `place_timeout_before_success` answers 504 without reaching the tool and
-`place_timeout_after_success` runs the tool (the order exists) and then answers 504, for placement
-tools only.
+in the gate. For placement tools, `place_timeout_not_created` answers 504 without reaching the tool
+and `place_timeout_created` / `book_timeout_no_order_id` run the tool (the order exists) and then
+answer 504. `place_lookup_fails` answers 500 for get_food_orders only.
 """
 
 from __future__ import annotations
@@ -27,7 +27,14 @@ from mcp.server.context import ServerRequestContext
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from fake_mcp.domain import PLACEMENT_TOOLS, CallContext, ToolFailureError, dispatch
+from fake_mcp.domain import (
+    HTTP_500_FOR,
+    TIMEOUT_CREATED,
+    TIMEOUT_NOT_CREATED,
+    CallContext,
+    ToolFailureError,
+    dispatch,
+)
 from fake_mcp.fixtures import load_tools, tool_by_name
 from fake_mcp.state import FakeState
 
@@ -127,6 +134,8 @@ def build_server(server: str, state: FakeState) -> Server[Any]:
                     scenarios=scenarios,
                     now=state.clock(),
                     polls_to_success=state.polls_to_success,
+                    track_step_seconds=state.track_step_seconds,
+                    public_base=state.public_base,
                 )
                 try:
                     data = dispatch(params.name, dict(args), call)
@@ -157,7 +166,9 @@ class McpGate:
         self.state = state
         self.server = server
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def __call__(  # noqa: PLR0911 - one early return per gate outcome
+        self, scope: Scope, receive: Receive, send: Send
+    ) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -179,7 +190,8 @@ class McpGate:
             self.state.bump(f"{self.server}:{method}")
             header = headers.get(SCENARIO_HEADER, b"").decode("latin-1")
             names = {n.strip() for n in header.split(",") if n.strip()}
-            armed = None if header else self.state.take("mcp", tool_name)
+            user = self.state.user_for(token)
+            armed = None if header else self.state.take("mcp", tool_name, user=user)
             if armed:
                 names.add(armed.name)
             retry_after = headers.get(RETRY_AFTER_HEADER, b"").decode("latin-1") or (
@@ -203,16 +215,19 @@ class McpGate:
                         },
                     )
                     return
-            placement = method == "tools/call" and tool_name in PLACEMENT_TOOLS
-            if placement and "place_timeout_before_success" in names:
+            call = tool_name if method == "tools/call" else None
+
+            def hits(table: dict[str, frozenset[str]]) -> bool:
+                return any(name in table and call in table[name] for name in names)
+
+            if hits(HTTP_500_FOR):
+                await _send_json(send, 500, {"error": "server_error"})
+                return
+            if hits(TIMEOUT_NOT_CREATED):
                 await _send_json(send, 504, {"error": "gateway_timeout"})
                 return
-            scope = {
-                **scope,
-                "fake_scenarios": frozenset(names),
-                "fake_user": self.state.user_for(token),
-            }
-            if placement and "place_timeout_after_success" in names:
+            scope = {**scope, "fake_scenarios": frozenset(names), "fake_user": user}
+            if hits(TIMEOUT_CREATED):
                 await self.app(scope, _replay(body), _discard)
                 await _send_json(send, 504, {"error": "gateway_timeout"})
                 return

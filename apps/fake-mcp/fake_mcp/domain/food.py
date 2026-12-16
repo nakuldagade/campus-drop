@@ -24,7 +24,7 @@ def _money(value: float) -> float:
 
 # ---------------------------------------------------------------------------------- views
 def _availability(rest: catalog.Restaurant, ctx: CallContext) -> str:
-    if ctx.has("restaurant_closed") and rest.availability == "OPEN":
+    if ctx.has("closed_restaurant") and rest.availability == "OPEN":
         return "CLOSED"
     return rest.availability
 
@@ -38,6 +38,7 @@ def _groups(groups: tuple[catalog.VariantGroup, ...]) -> list[dict[str, Any]]:
         {
             "group_id": g.group_id,
             "name": g.name,
+            "required": g.required,
             "variations": [
                 {"variation_id": v.variation_id, "name": v.name, "price": v.price}
                 for v in g.variations
@@ -295,6 +296,10 @@ def update_food_cart(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         item, _, _ = _line_price(rest.id, line)
         if not _in_stock(item, ctx):
             raise ToolFailureError(OOS_MESSAGE)
+        chosen = {v.get("group_id") for v in [*line.variants, *line.variants_v2]}
+        groups = item.variants_v2 or item.variations
+        if any(g.required and g.group_id not in chosen for g in groups):
+            raise ToolFailureError("Invalid cartItems: choose a variant for this item")
         lines.append(line)
     world = ctx.world
     if world.cart is None or world.cart.restaurant_id != rest.id:
@@ -330,7 +335,7 @@ def fetch_food_coupons(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]
                 "title": coupon["title"],
                 "applicable": applicable,
                 "discount": _coupon_discount(coupon["code"], item_total) if applicable else 0,
-                "codApplicable": coupon["cod"],
+                **({"codApplicable": coupon["cod"]} if "cod" in coupon else {}),
             }
         )
     return {
@@ -386,6 +391,8 @@ def place_food_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         raise ToolFailureError(CLOSED_MESSAGE)
     if ctx.has("cart_changed"):
         raise ToolFailureError(CART_CHANGED_MESSAGE)
+    if ctx.has("place_rejected_min_order"):
+        raise ToolFailureError("Minimum order value not met", report_id="FAKE-REPORT-MINORDER")
     view = cart_view(cart, ctx)
     if any(not line["inStock"] for line in view["items"]):
         raise ToolFailureError("An item in your cart is out of stock")
@@ -393,7 +400,7 @@ def place_food_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     if method is None:
         raise ToolFailureError("Missing paymentMethod: choose Cash or UPI")
     coupon = next((c for c in catalog.COUPONS if c["code"] == cart.coupon), None)
-    if method == "Cash" and coupon is not None and not coupon["cod"]:
+    if method == "Cash" and coupon is not None and coupon.get("cod") is False:
         raise ToolFailureError("This coupon requires online payment")
     if method == "UPI":
         _require_upi_choice(args, ctx)
@@ -413,6 +420,8 @@ def place_food_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         cart_id=cart.cart_id,
         address_id=address["id"],
     )
+    if method == "Cash":
+        order.track_start = ctx.now
     ctx.world.orders[order.order_id] = order
     ctx.world.cart = None
     if method == "Cash":
@@ -441,7 +450,7 @@ def place_food_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         "toPay": order.total,
         "pollingIntervalInMs": 5000,
         "maxTimeToPollForInMs": 300000,
-        "bridgeUrl": f"https://fake-mcp.invalid/pay/{payment.paas_id}",
+        "bridgeUrl": f"{ctx.public_base}/_fake/pay/{payment.paas_id}",
     }
 
 
@@ -457,10 +466,11 @@ def _require_upi_choice(args: dict[str, Any], ctx: CallContext) -> None:
 
 def planned_outcome(ctx: CallContext) -> str | None:
     for scenario, outcome in (
-        ("payment_failed", "FAILED"),
-        ("payment_refund_initiated", "REFUND-INITIATED"),
-        ("payment_stuck_pending", "STUCK"),
-        ("payment_needs_confirm", "NEEDS_CONFIRM"),
+        ("upi_failed", "FAILED"),
+        ("scenes_upi_failed", "FAILED"),
+        ("upi_refund_initiated", "REFUND-INITIATED"),
+        ("upi_pending_forever", "STUCK"),
+        ("upi_requires_confirmation", "NEEDS_CONFIRM"),
     ):
         if ctx.has(scenario):
             return outcome
@@ -482,6 +492,8 @@ def _order_summary(order: Order) -> dict[str, Any]:
 
 def get_food_orders(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     _require_address(args["addressId"])
+    for order in ctx.world.orders.values():
+        refresh_timeline(order, ctx)
     orders = sorted(
         (o for o in ctx.world.orders.values() if o.server == "food"),
         key=lambda o: o.placed_at,
@@ -505,8 +517,23 @@ def get_food_order_details(args: dict[str, Any], ctx: CallContext) -> dict[str, 
     return {**_order_summary(order), "items": order.items, "pricing": {"to_pay": order.total}}
 
 
-def _track_view(order: Order) -> dict[str, Any]:
-    if order.status in {"PENDING_PAYMENT", "PAYMENT_FAILED", "CANCELLED"}:
+NOT_TRACKED = frozenset({"PENDING_PAYMENT", "PAYMENT_FAILED", "CANCELLED"})
+
+
+def refresh_timeline(order: Order, ctx: CallContext) -> None:
+    """Tracking timeline: one step per `track_step_seconds` (FAKE_TRACK_STEP_SECONDS) since the
+    order was placed (COD) or paid (UPI)."""
+    if order.server != "food" or order.status in NOT_TRACKED or order.track_start is None:
+        return
+    elapsed = max(0.0, ctx.now - order.track_start)
+    step = min(int(elapsed // max(ctx.track_step_seconds, 0.001)), len(catalog.TRACK_STEPS) - 1)
+    order.track_step = step
+    order.status = catalog.TRACK_STEPS[step][0]
+
+
+def _track_view(order: Order, ctx: CallContext) -> dict[str, Any]:
+    refresh_timeline(order, ctx)
+    if order.status in NOT_TRACKED:
         status, eta = order.status, ""
     else:
         status, eta = catalog.TRACK_STEPS[order.track_step]
@@ -514,27 +541,15 @@ def _track_view(order: Order) -> dict[str, Any]:
         "orderId": order.order_id,
         "orderStatus": status,
         "etaText": eta,
-        "trackUrl": f"https://fake-mcp.invalid/track/{order.order_id}",
+        "trackUrl": f"{ctx.public_base}/_fake/track/{order.order_id}",
     }
-
-
-def _advance(order: Order) -> None:
-    if order.status in {"PENDING_PAYMENT", "PAYMENT_FAILED", "CANCELLED", "DELIVERED"}:
-        return
-    order.track_step = min(order.track_step + 1, len(catalog.TRACK_STEPS) - 1)
-    order.status = catalog.TRACK_STEPS[order.track_step][0]
 
 
 def track_food_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     if "orderId" in args:
-        order = _require_order(args["orderId"], ctx)
-        view = _track_view(order)
-        _advance(order)  # each poll moves the order one step along
-        return {"orders": [view]}
-    active = [
-        o for o in ctx.world.orders.values() if o.server == "food" and o.status not in INACTIVE
-    ]
-    return {"orders": [_track_view(o) for o in active]}
+        return {"orders": [_track_view(_require_order(args["orderId"], ctx), ctx)]}
+    views = [_track_view(o, ctx) for o in ctx.world.orders.values() if o.server == "food"]
+    return {"orders": [v for v in views if v["orderStatus"] not in INACTIVE]}
 
 
 def get_addresses(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:

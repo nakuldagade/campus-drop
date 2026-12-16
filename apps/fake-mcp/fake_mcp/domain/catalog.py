@@ -47,6 +47,7 @@ class VariantGroup:
     group_id: str
     name: str
     variations: tuple[Variation, ...]
+    required: bool = True
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,7 @@ _SPICE = VariantGroup(
     "grp-spice",
     "Spice level",
     (Variation("var-mild", "Mild", 0.0), Variation("var-hot", "Hot", 0.0)),
+    required=False,
 )
 _RAITA = Addon("choice-raita", "grp-sides", "Fixture Raita", 30.0)
 _CHEESE = Addon("choice-cheese", "grp-extra", "Extra cheese", 25.0)
@@ -117,9 +119,8 @@ RESTAURANTS: tuple[Restaurant, ...] = (
                 249.0,
                 False,
                 "Biryani",
-                variants_v2=(_SIZE,),
+                variants_v2=(_SIZE,),  # the variant-required item (not orderable in M1)
                 addons=(_RAITA,),
-                oos_candidate=True,
             ),
             MenuItem(
                 "item-fx-veg-biryani",
@@ -127,7 +128,8 @@ RESTAURANTS: tuple[Restaurant, ...] = (
                 199.0,
                 True,
                 "Biryani",
-                variants_v2=(_SIZE,),
+                addons=(_RAITA,),
+                oos_candidate=True,
             ),
             MenuItem(
                 "item-fx-paneer-tikka",
@@ -222,6 +224,18 @@ RESTAURANTS: tuple[Restaurant, ...] = (
         250,
         (MenuItem("item-fx-dosa", "Dummy Masala Dosa", 99.0, True, "Dosas"),),
     ),
+    Restaurant(  # OPEN but outside the 3 km campus radius
+        "rest-fx-pizza",
+        "Sample Pizza Studio",
+        ("Pizza", "Italian"),
+        4.2,
+        40,
+        6.8,
+        "OPEN",
+        False,
+        600,
+        (MenuItem("item-fx-margherita", "Sample Margherita", 299.0, True, "Pizza"),),
+    ),
 )
 
 COUPONS: tuple[dict[str, Any], ...] = (
@@ -248,6 +262,13 @@ COUPONS: tuple[dict[str, Any], ...] = (
         "flat": 150.0,
         "min_cart": 999.0,
         "cod": True,
+        "kind": "more",
+    },
+    {  # COD validity not stated: hidden under COD by the app
+        "code": "FAKEMYSTERY",
+        "title": "Rs 20 off",
+        "flat": 20.0,
+        "min_cart": 99.0,
         "kind": "more",
     },
 )

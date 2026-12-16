@@ -13,21 +13,39 @@ from typing import Any
 
 from fake_mcp.domain.world import World
 
+# Named scenarios (docs/plans/M1-plan.md lane A4, M3-plan.md lane A3, ADRs 0012/0016).
 DOMAIN_SCENARIOS = frozenset(
     {
-        "cart_changed",
-        "restaurant_closed",
+        # Food
+        "cart_changed",  # pre-place re-read differs; place rejects; UPI status CART_CHANGED
+        "closed_restaurant",
         "item_out_of_stock",
-        "upi_unavailable",
-        "payment_failed",
-        "payment_refund_initiated",
-        "payment_stuck_pending",
-        "payment_needs_confirm",
-        "place_timeout_after_success",
-        "place_timeout_before_success",
+        "upi_unavailable",  # get_payment_options without `platforms`
+        "place_timeout_created",  # order created, response lost (504)
+        "place_timeout_not_created",  # 504, nothing created
+        "place_lookup_fails",  # get_food_orders answers 500
+        "place_rejected_min_order",  # success:false "Minimum order value not met"
+        # Payments (all servers)
+        "upi_pending_then_paid",  # the default: PENDING for N checks, then SUCCESS
+        "upi_failed",
+        "upi_refund_initiated",
+        "upi_pending_forever",
+        "upi_requires_confirmation",
+        "scenes_upi_pending_then_paid",
+        "scenes_upi_failed",
+        # Dineout
+        "book_timeout_with_order_id",  # booking made; response carries orderId, status unknown
+        "book_timeout_no_order_id",  # booking made, response lost (504)
     }
 )
 PLACEMENT_TOOLS = frozenset({"place_food_order", "book_table", "place_event_order"})
+# Scenario → (tools it applies to, gate behaviour). "created": run the tool, then answer 504.
+TIMEOUT_CREATED = {
+    "place_timeout_created": frozenset({"place_food_order"}),
+    "book_timeout_no_order_id": frozenset({"book_table"}),
+}
+TIMEOUT_NOT_CREATED = {"place_timeout_not_created": PLACEMENT_TOOLS}
+HTTP_500_FOR = {"place_lookup_fails": frozenset({"get_food_orders"})}
 
 
 class ToolFailureError(Exception):
@@ -46,6 +64,8 @@ class CallContext:
     scenarios: frozenset[str]
     now: float  # epoch seconds
     polls_to_success: int = 2
+    track_step_seconds: float = 15.0
+    public_base: str = "http://localhost:8765"
 
     def has(self, scenario: str) -> bool:
         return scenario in self.scenarios

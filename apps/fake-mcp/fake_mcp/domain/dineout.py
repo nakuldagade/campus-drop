@@ -168,6 +168,9 @@ def book_table(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
             restaurant_name=rest["name"],
         )
         ctx.world.orders[order.order_id] = order
+        if ctx.has("book_timeout_with_order_id"):
+            # The booking exists but the response only carries the orderId: status unknown.
+            return {"status": "PROCESSING", "orderId": order.order_id}
         return {"status": "CONFIRMED", "orderId": order.order_id, "guestCount": guests}
     if args.get("paymentMethod") != "UPI":
         raise ToolFailureError("This deal needs online payment (UPI)")
@@ -201,7 +204,7 @@ def book_table(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         "amount": cart["amount"],
         "pollingIntervalInMs": 5000,
         "maxTimeToPollForInMs": 300000,
-        "bridgeUrl": f"https://fake-mcp.invalid/pay/{payment.paas_id}",
+        "bridgeUrl": f"{ctx.public_base}/_fake/pay/{payment.paas_id}",
     }
 
 

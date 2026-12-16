@@ -43,6 +43,7 @@ class Order:
     payment_method: str = "Cash"
     items: list[dict[str, Any]] = field(default_factory=list)
     track_step: int = 0
+    track_start: float | None = None  # when the tracking timeline starts (placed or paid)
     cart_id: str = ""
     address_id: str = ""
 
@@ -54,6 +55,7 @@ class Payment:
     server: str
     cart_id: str = ""
     planned: str | None = None  # FAILED / REFUND-INITIATED / STUCK / NEEDS_CONFIRM
+    forced: str | None = None  # SUCCESS / FAILED from the fake pay page
     polls: int = 0
     status: str = "PENDING"
     confirmed: bool = False

@@ -207,7 +207,7 @@ async def test_timeout_after_success_creates_the_order(live: LiveServer) -> None
         live,
         "food",
         token,
-        scenario="place_timeout_after_success",
+        scenario="place_timeout_created",
         call=("place_food_order", PLACE),
     )
     assert lost.status == 504
@@ -222,7 +222,7 @@ async def test_timeout_before_success_creates_nothing(live: LiveServer) -> None:
         live,
         "food",
         token,
-        scenario="place_timeout_before_success",
+        scenario="place_timeout_not_created",
         call=("place_food_order", PLACE),
     )
     assert lost.status == 504
@@ -233,7 +233,7 @@ async def test_timeout_before_success_creates_nothing(live: LiveServer) -> None:
         live,
         "food",
         token,
-        scenario="place_timeout_before_success",
+        scenario="place_timeout_not_created",
         call=("get_food_cart", {"addressId": CAMPUS}),
     )
     assert len(_data(cart)["items"]) == 1
@@ -245,7 +245,7 @@ async def test_comma_separated_scenarios(live: LiveServer) -> None:
         live,
         "food",
         token,
-        scenario="restaurant_closed, upi_unavailable",
+        scenario="closed_restaurant, upi_unavailable",
         call=("get_payment_options", {"addressId": CAMPUS}),
     )
     assert "platforms" not in _data(out)
@@ -253,7 +253,7 @@ async def test_comma_separated_scenarios(live: LiveServer) -> None:
         live,
         "food",
         token,
-        scenario="restaurant_closed,upi_unavailable",
+        scenario="closed_restaurant,upi_unavailable",
         call=("search_restaurants", {"query": "biryani"}),
     )
     assert _data(search)["restaurants"][0]["availabilityStatus"] == "CLOSED"
@@ -261,7 +261,7 @@ async def test_comma_separated_scenarios(live: LiveServer) -> None:
 
 async def test_armed_scenario_scoped_to_one_tool(live: LiveServer) -> None:
     token = issue_token(live.state)
-    live.state.arm("mcp", "place_timeout_before_success", tool="place_food_order")
+    live.state.arm("mcp", "place_timeout_not_created", tool="place_food_order")
     await _run(live, "food", token, call=("update_food_cart", CART))  # not consumed here
     first = await _run(live, "food", token, call=("place_food_order", PLACE))
     assert first.status == 504
@@ -272,10 +272,105 @@ async def test_armed_scenario_scoped_to_one_tool(live: LiveServer) -> None:
 def test_arm_endpoint_accepts_tool(client: Any) -> None:
     ok = client.post(
         "/_fake/scenario",
-        json={"scenario": "payment_failed", "tool": "check_payment_status", "times": 2},
+        json={"scenario": "upi_failed", "tool": "check_payment_status", "times": 2},
     )
     assert ok.json() == {"armed": True}
     state = client.app.state.fake
     assert state.take("mcp", "get_food_cart") is None
     armed = state.take("mcp", "check_payment_status")
-    assert (armed.name, armed.remaining) == ("payment_failed", 1)
+    assert (armed.name, armed.remaining) == ("upi_failed", 1)
+
+
+async def test_lookup_fails_only_for_get_food_orders(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    lookup = await _run(
+        live,
+        "food",
+        token,
+        scenario="place_lookup_fails",
+        call=("get_food_orders", {"addressId": CAMPUS}),
+    )
+    assert lookup.status == 500
+    other = await _run(
+        live, "food", token, scenario="place_lookup_fails", call=("get_addresses", {})
+    )
+    assert other.status is None
+
+
+async def test_book_timeout_no_order_id_creates_booking(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    lat, lng = 19.1072, 72.8371
+    slots = await _run(
+        live,
+        "dineout",
+        token,
+        call=(
+            "get_available_slots",
+            {
+                "restaurantId": "do-fx-bistro",
+                "date": "2026-12-20",
+                "latitude": lat,
+                "longitude": lng,
+            },
+        ),
+    )
+    slot = _data(slots)["slots"][0]
+    deal = slot["deals"][0]
+    args = {
+        "restaurantId": "do-fx-bistro",
+        "slotId": deal["slotId"],
+        "itemId": deal["itemId"],
+        "reservationTime": slot["reservationTime"],
+        "guestCount": 2,
+        "latitude": lat,
+        "longitude": lng,
+    }
+    lost = await _run(
+        live, "dineout", token, scenario="book_timeout_no_order_id", call=("book_table", args)
+    )
+    assert lost.status == 504
+    user = live.state.user_for(token)
+    assert user is not None
+    assert len(live.state.world(user).orders) == 1
+
+
+def test_arm_endpoint_scopes_to_user(client: Any) -> None:
+    ok = client.post(
+        "/_fake/arm", json={"scenario": "upi_failed", "count": 1, "user": "fake-user-9"}
+    )
+    assert ok.json() == {"armed": True}
+    state = client.app.state.fake
+    assert state.take("mcp", "check_payment_status", user="fake-user-1") is None
+    assert state.take("mcp", "check_payment_status", user="fake-user-9").name == "upi_failed"
+    assert client.post("/_fake/arm", json={"scenario": "nope"}).status_code == 400
+    assert client.post("/_fake/arm", content=b"[]").status_code == 400
+    assert client.post("/_fake/reset").json() == {"reset": True}
+
+
+async def test_pay_page_forces_the_outcome(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    await _run(live, "food", token, call=("update_food_cart", CART))
+    placed = _data(
+        await _run(
+            live,
+            "food",
+            token,
+            call=(
+                "place_food_order",
+                {"addressId": CAMPUS, "paymentMethod": "UPI", "generateUPIQR": True},
+            ),
+        )
+    )
+    paas = placed["paasId"]
+    async with httpx2.AsyncClient(base_url=live.base) as http:
+        page = await http.get(f"/_fake/pay/{paas}")
+        assert page.status_code == 200
+        assert "Simulate paid" in page.text
+        assert (await http.get("/_fake/pay/nope")).status_code == 404
+        assert (await http.post(f"/_fake/pay/{paas}", data={"outcome": "x"})).status_code == 400
+        done = await http.post(f"/_fake/pay/{paas}", data={"outcome": "paid"})
+        assert done.status_code == 200
+        track = await http.get(f"/_fake/track/{placed['orderId']}")
+        assert track.status_code == 200
+    status = await _run(live, "food", token, call=("check_payment_status", {"paasId": paas}))
+    assert _data(status)["status"] == "SUCCESS"

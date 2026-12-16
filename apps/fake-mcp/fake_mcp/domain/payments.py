@@ -19,13 +19,14 @@ if TYPE_CHECKING:
 SETTLED_ORDER_STATUS = {"food": "PLACED", "dineout": "CONFIRMED", "scenes": "CONFIRMED"}
 
 
-def _settle(payment: Payment, order: Order, status: str) -> None:
+def _settle(payment: Payment, order: Order, status: str, now: float) -> None:
     payment.status = status
     if status == "SUCCESS" and payment.confirmed:
         order.status = SETTLED_ORDER_STATUS[order.server]
+        order.track_start = now
     elif status == "FAILED":
         order.status = "PAYMENT_FAILED"
-    elif status == "REFUND-INITIATED":
+    elif status in {"REFUND-INITIATED", "CART_CHANGED"}:
         order.status = "CANCELLED"
 
 
@@ -47,13 +48,15 @@ def _lookup(args: dict[str, Any], ctx: CallContext, *, by: str) -> tuple[Payment
 def check_payment_status(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     payment, order = _lookup(args, ctx, by="paas")
     payment.polls += 1
-    planned = planned_outcome(ctx) or payment.planned
+    planned = payment.forced or planned_outcome(ctx) or payment.planned
+    if ctx.has("cart_changed") and ctx.server == "food":
+        planned = "CART_CHANGED"
     if payment.status == "PENDING":
-        if planned in {"FAILED", "REFUND-INITIATED"}:
-            _settle(payment, order, planned)
-        elif planned != "STUCK" and payment.polls > ctx.polls_to_success:
+        if planned in {"FAILED", "REFUND-INITIATED", "CART_CHANGED"}:
+            _settle(payment, order, planned, ctx.now)
+        elif planned == "SUCCESS" or (planned != "STUCK" and payment.polls > ctx.polls_to_success):
             payment.confirmed = planned != "NEEDS_CONFIRM"
-            _settle(payment, order, "SUCCESS")
+            _settle(payment, order, "SUCCESS", ctx.now)
     out: dict[str, Any] = {
         "status": payment.status,
         "paasId": payment.paas_id,
@@ -67,13 +70,13 @@ def check_payment_status(args: dict[str, Any], ctx: CallContext) -> dict[str, An
 
 def confirm_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     payment, order = _lookup(args, ctx, by="order")
-    if payment.status in {"FAILED", "REFUND-INITIATED"}:
+    if payment.status in {"FAILED", "REFUND-INITIATED", "CART_CHANGED"}:
         raise ToolFailureError("Payment failed; the order cannot be confirmed")
     already = payment.confirmed
     if payment.status == "PENDING" and (payment.planned or planned_outcome(ctx)) == "STUCK":
         return {"status": "PENDING", "orderId": order.order_id, "confirmed": False}
     payment.confirmed = True
-    _settle(payment, order, "SUCCESS")
+    _settle(payment, order, "SUCCESS", ctx.now)
     return {
         "status": "CONFIRMED",
         "orderId": order.order_id,

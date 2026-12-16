@@ -54,7 +54,7 @@ def test_search_has_open_closed_unavailable_and_metadata() -> None:
     dists = [r["distanceKm"] for r in veg["restaurants"]]
     assert dists == sorted(dists)
     assert s("search_restaurants", query="biryani")["restaurants"][0]["id"] == BIRYANI
-    closed = s("search_restaurants", ("restaurant_closed",), query="biryani")
+    closed = s("search_restaurants", ("closed_restaurant",), query="biryani")
     assert closed["restaurants"][0]["availabilityStatus"] == "CLOSED"
 
 
@@ -70,7 +70,9 @@ def test_menu_pages_variants_and_stock() -> None:
     tandoor = page2["categories"][0]["subcategories"][0]["items"]
     assert any(not i["inStock"] for i in tandoor)
     oos = s("get_restaurant_menu", ("item_out_of_stock",), restaurantId=BIRYANI, addressId=CAMPUS)
-    assert oos["categories"][0]["items"][0]["inStock"] is False
+    assert oos["categories"][0]["items"][1]["inStock"] is False
+    chicken = menu["categories"][0]["items"][0]
+    assert chicken["variantsV2"][0]["required"] is True
     with pytest.raises(ToolFailureError, match="restaurantId"):
         s("get_restaurant_menu", restaurantId="nope", addressId=CAMPUS)
     with pytest.raises(ToolFailureError, match="addressId"):
@@ -158,7 +160,7 @@ def test_cart_variants_addons_and_replacement() -> None:
         ([{"menu_item_id": "nope", "quantity": 1}], BIRYANI, (), "menu_item_id"),
         ([{"menu_item_id": "item-fx-kebab", "quantity": 1}], BIRYANI, (), "out of stock"),
         (
-            [{"menu_item_id": "item-fx-chk-biryani", "quantity": 1}],
+            [{"menu_item_id": "item-fx-veg-biryani", "quantity": 1}],
             BIRYANI,
             ("item_out_of_stock",),
             "out of stock",
@@ -167,7 +169,7 @@ def test_cart_variants_addons_and_replacement() -> None:
         (
             [{"menu_item_id": "item-fx-veg-biryani", "quantity": 1}],
             BIRYANI,
-            ("restaurant_closed",),
+            ("closed_restaurant",),
             "closed",
         ),
         (
@@ -246,7 +248,10 @@ def test_cod_order_then_tracking_progresses() -> None:
     assert s("get_food_cart", addressId=CAMPUS)["items"] == []
     active = s("get_food_orders", addressId=CAMPUS, activeOnly=True)["orders"]
     assert [o["orderId"] for o in active] == [order_id]
-    seen = [s("track_food_order", orderId=order_id)["orders"][0]["orderStatus"] for _ in range(7)]
+    seen = []
+    for _ in range(7):  # FAKE_TRACK_STEP_SECONDS (default 15) per step
+        seen.append(s("track_food_order", orderId=order_id)["orders"][0]["orderStatus"])
+        s.now += 15
     assert seen == [
         "PLACED",
         "CONFIRMED",
@@ -272,13 +277,13 @@ def test_cod_order_then_tracking_progresses() -> None:
         ({"paymentMethod": "UPI"}, (), "intentApp"),
         ({"paymentMethod": "UPI", "intentApp": "fixture_upi_app_a"}, ("upi_unavailable",), "UPI"),
         ({"paymentMethod": "Cash"}, ("cart_changed",), "cart has changed"),
-        ({"paymentMethod": "Cash"}, ("restaurant_closed",), "closed"),
+        ({"paymentMethod": "Cash"}, ("closed_restaurant",), "closed"),
         ({"paymentMethod": "Cash"}, ("item_out_of_stock",), "out of stock"),
     ],
 )
 def test_place_rejections(args: dict[str, Any], scenarios: tuple[str, ...], message: str) -> None:
     s = Session()
-    fill_cart(s, items=[{"menu_item_id": "item-fx-chk-biryani", "quantity": 1}])
+    fill_cart(s, items=[{"menu_item_id": "item-fx-veg-biryani", "quantity": 1}])
     with pytest.raises(ToolFailureError, match=message):
         s("place_food_order", scenarios, addressId=CAMPUS, **args)
     assert s("get_food_orders", addressId=CAMPUS)["orders"] == []
@@ -338,8 +343,8 @@ def test_upi_pending_then_success_after_polls() -> None:
 @pytest.mark.parametrize(
     ("scenario", "status", "order_status"),
     [
-        ("payment_failed", "FAILED", "PAYMENT_FAILED"),
-        ("payment_refund_initiated", "REFUND-INITIATED", "CANCELLED"),
+        ("upi_failed", "FAILED", "PAYMENT_FAILED"),
+        ("upi_refund_initiated", "REFUND-INITIATED", "CANCELLED"),
     ],
 )
 def test_upi_terminal_failures(scenario: str, status: str, order_status: str) -> None:
@@ -354,13 +359,13 @@ def test_upi_terminal_failures(scenario: str, status: str, order_status: str) ->
 def test_failure_scenario_at_poll_time() -> None:
     s = Session()
     placed = upi_order(s)
-    out = s("check_payment_status", ("payment_failed",), paasId=placed["paasId"])
+    out = s("check_payment_status", ("upi_failed",), paasId=placed["paasId"])
     assert out["status"] == "FAILED"
 
 
 def test_stuck_pending_and_confirm_at_cap() -> None:
     s = Session()
-    placed = upi_order(s, ("payment_stuck_pending",))
+    placed = upi_order(s, ("upi_pending_forever",))
     for _ in range(5):
         assert s("check_payment_status", **echo(placed))["status"] == "PENDING"
     assert s("confirm_order", orderId=placed["orderId"])["status"] == "PENDING"
@@ -377,7 +382,7 @@ def test_pending_then_confirm_settles() -> None:
 def test_needs_confirm_flag() -> None:
     s = Session()
     s.world = World()
-    placed = upi_order(s, ("payment_needs_confirm",))
+    placed = upi_order(s, ("upi_requires_confirmation",))
     out = {}
     for _ in range(3):
         out = s("check_payment_status", **echo(placed))
@@ -566,7 +571,7 @@ def test_scenes_free_upi_and_unavailable() -> None:
     assert "cod" not in options
     placed = s(
         "place_event_order",
-        ("payment_failed",),
+        ("upi_failed",),
         cartKey=paid["cartKey"],
         paymentMethod="UPI",
         generateUPIQR=True,
@@ -590,6 +595,55 @@ def test_scenes_cart_rejections() -> None:
         s("create_event_cart", **{**cart_args(show, "tkt-fx-ga"), "showTime": 1})
     with pytest.raises(ToolFailureError, match="show or ticket"):
         s("create_event_cart", **cart_args(show, "nope"))
+
+
+def test_variant_required_item_needs_a_variant() -> None:
+    s = Session()
+    with pytest.raises(ToolFailureError, match="variant"):
+        fill_cart(s, items=[{"menu_item_id": "item-fx-chk-biryani", "quantity": 1}])
+    out = s("search_restaurants", query="pizza")["restaurants"][0]
+    assert (out["availabilityStatus"], out["distanceKm"]) == ("OPEN", 6.8)
+
+
+def test_place_rejected_min_order_and_cart_changed_payment() -> None:
+    s = Session()
+    fill_cart(s)
+    with pytest.raises(ToolFailureError, match="Minimum order") as info:
+        s("place_food_order", ("place_rejected_min_order",), addressId=CAMPUS, paymentMethod="Cash")
+    assert info.value.report_id == "FAKE-REPORT-MINORDER"
+    placed = upi_order(s)
+    assert s("check_payment_status", ("cart_changed",), **echo(placed))["status"] == "CART_CHANGED"
+    with pytest.raises(ToolFailureError, match="cannot be confirmed"):
+        s("confirm_order", orderId=placed["orderId"])
+
+
+def test_upi_paid_order_tracks_from_payment_time() -> None:
+    s = Session()
+    placed = upi_order(s)
+    s.now += 100
+    for _ in range(3):
+        s("check_payment_status", **echo(placed))
+    first = s("track_food_order", orderId=placed["orderId"])["orders"][0]
+    assert first["orderStatus"] == "PLACED"
+    assert first["trackUrl"].endswith(f"/_fake/track/{placed['orderId']}")
+    assert placed["bridgeUrl"].startswith("http://localhost:8765/_fake/pay/")
+
+
+def test_coupon_with_unknown_cod_validity() -> None:
+    s = Session()
+    fill_cart(s)
+    coupons = s("fetch_food_coupons", restaurantId=BIRYANI, addressId=CAMPUS)
+    mystery = next(c for c in coupons["moreOffers"] if c["couponCode"] == "FAKEMYSTERY")
+    assert "codApplicable" not in mystery
+
+
+def test_dineout_booking_with_order_id_only() -> None:
+    s = Session("dineout")
+    slot = slots(s, "do-fx-bistro")[0]
+    args = booking_args(slot, slot["deals"][0], "do-fx-bistro")
+    out = s("book_table", ("book_timeout_with_order_id",), **args)
+    assert out["status"] == "PROCESSING"
+    assert s("get_booking_status", orderId=out["orderId"])["status"] == "confirmed"
 
 
 def test_unknown_tool_has_no_behaviour() -> None:
