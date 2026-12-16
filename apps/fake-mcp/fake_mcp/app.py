@@ -22,7 +22,9 @@ async def healthz(request: Request) -> JSONResponse:
 
 
 async def arm_scenario(request: Request) -> Response:
-    """Dev/e2e helper: POST {"target": "mcp", "scenario": "rate_limited", "times": 1}."""
+    """Dev/e2e helper: POST {"target": "mcp", "scenario": "rate_limited", "times": 1}.
+
+    Optional "tool" limits an mcp scenario to tools/call of that tool (e.g. place_food_order)."""
     state: FakeState = request.app.state.fake
     body = await request.json()
     try:
@@ -31,6 +33,7 @@ async def arm_scenario(request: Request) -> Response:
             str(body.get("scenario", "")),
             times=int(body.get("times", 1)),
             retry_after=body.get("retry_after"),
+            tool=str(body["tool"]) if body.get("tool") else None,
         )
     except ValueError:
         return JSONResponse({"error": "unknown_scenario"}, status_code=400)

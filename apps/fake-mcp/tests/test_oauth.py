@@ -139,6 +139,12 @@ def test_refresh_rotates(client: TestClient) -> None:
     body = response.json()
     assert body["expires_in"] == REFRESH_EXPIRES_IN
     assert body["refresh_token"] == body["access_token"]  # live currently returns them equal
+    state: FakeState = client.app.state.fake  # type: ignore[attr-defined]
+    issued = state.access[body["access_token"]]
+    # expires_in is the real lifetime of the refreshed token, not a different TTL.
+    assert abs(issued.expires_at - (state.clock() + REFRESH_EXPIRES_IN)) < 5
+    first_entry = state.access[str(first["access_token"])]
+    assert abs(first_entry.expires_at - (state.clock() + ACCESS_TTL_SECONDS)) < 5
     replay = client.post(
         "/auth/token", json={"grant_type": "refresh_token", "refresh_token": first["refresh_token"]}
     )

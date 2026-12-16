@@ -145,9 +145,13 @@ async def test_tools_list_pagination(live: LiveServer) -> None:
 
 async def test_call_tool_success_and_validation(live: LiveServer) -> None:
     token = issue_token(live.state)
-    ok = await _run(live, "food", token, call=("get_food_cart", {"addressId": "addr-fixture-1"}))
+    ok = await _run(
+        live, "food", token, call=("get_food_cart", {"addressId": "addr-fixture-campus-gate1"})
+    )
     assert ok.value.is_error is False
-    assert ok.value.structured_content["data"]["tool"] == "get_food_cart"
+    assert ok.value.structured_content["data"]["items"] == []
+    im = await _run(live, "im", token, call=("get_cart", {}))
+    assert im.value.structured_content["data"]["tool"] == "get_cart"  # placeholder (no IM fake)
     bad = await _run(live, "food", token, call=("get_food_cart", {}))
     assert bad.value.is_error is True
     assert bad.value.structured_content["error"]["message"].startswith("Invalid")
@@ -164,3 +168,114 @@ async def test_tool_level_scenarios(live: LiveServer) -> None:
     assert env.value.is_error is False
     assert env.value.structured_content["success"] is False
     assert env.value.structured_content["error"]["reportId"] == "FAKE-REPORT-0001"
+
+
+CAMPUS = "addr-fixture-campus-gate1"
+CART = {
+    "restaurantId": "rest-fx-biryani",
+    "addressId": CAMPUS,
+    "cartItems": [{"menu_item_id": "item-fx-veg-biryani", "quantity": 1}],
+}
+PLACE = {"addressId": CAMPUS, "paymentMethod": "Cash"}
+
+
+def _data(out: Outcome) -> Any:
+    assert out.value is not None, out.errors
+    return out.value.structured_content["data"]
+
+
+async def test_carts_are_per_user(live: LiveServer) -> None:
+    alice, bob = issue_token(live.state), issue_token(live.state)
+    await _run(live, "food", alice, call=("update_food_cart", CART))
+    mine = await _run(live, "food", alice, call=("get_food_cart", {"addressId": CAMPUS}))
+    theirs = await _run(live, "food", bob, call=("get_food_cart", {"addressId": CAMPUS}))
+    assert len(_data(mine)["items"]) == 1
+    assert _data(theirs)["items"] == []
+
+
+async def test_domain_failure_is_is_error(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    out = await _run(live, "food", token, call=("place_food_order", PLACE))
+    assert out.value.is_error is True
+    assert out.value.structured_content["error"]["message"] == "Cart is empty"
+
+
+async def test_timeout_after_success_creates_the_order(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    await _run(live, "food", token, call=("update_food_cart", CART))
+    lost = await _run(
+        live,
+        "food",
+        token,
+        scenario="place_timeout_after_success",
+        call=("place_food_order", PLACE),
+    )
+    assert lost.status == 504
+    orders = await _run(live, "food", token, call=("get_food_orders", {"addressId": CAMPUS}))
+    assert len(_data(orders)["orders"]) == 1
+
+
+async def test_timeout_before_success_creates_nothing(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    await _run(live, "food", token, call=("update_food_cart", CART))
+    lost = await _run(
+        live,
+        "food",
+        token,
+        scenario="place_timeout_before_success",
+        call=("place_food_order", PLACE),
+    )
+    assert lost.status == 504
+    orders = await _run(live, "food", token, call=("get_food_orders", {"addressId": CAMPUS}))
+    assert _data(orders)["orders"] == []
+    # Non-placement tools pass straight through the timeout scenarios.
+    cart = await _run(
+        live,
+        "food",
+        token,
+        scenario="place_timeout_before_success",
+        call=("get_food_cart", {"addressId": CAMPUS}),
+    )
+    assert len(_data(cart)["items"]) == 1
+
+
+async def test_comma_separated_scenarios(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    out = await _run(
+        live,
+        "food",
+        token,
+        scenario="restaurant_closed, upi_unavailable",
+        call=("get_payment_options", {"addressId": CAMPUS}),
+    )
+    assert "platforms" not in _data(out)
+    search = await _run(
+        live,
+        "food",
+        token,
+        scenario="restaurant_closed,upi_unavailable",
+        call=("search_restaurants", {"query": "biryani"}),
+    )
+    assert _data(search)["restaurants"][0]["availabilityStatus"] == "CLOSED"
+
+
+async def test_armed_scenario_scoped_to_one_tool(live: LiveServer) -> None:
+    token = issue_token(live.state)
+    live.state.arm("mcp", "place_timeout_before_success", tool="place_food_order")
+    await _run(live, "food", token, call=("update_food_cart", CART))  # not consumed here
+    first = await _run(live, "food", token, call=("place_food_order", PLACE))
+    assert first.status == 504
+    second = await _run(live, "food", token, call=("place_food_order", PLACE))
+    assert _data(second)["status"] == "PLACED"
+
+
+def test_arm_endpoint_accepts_tool(client: Any) -> None:
+    ok = client.post(
+        "/_fake/scenario",
+        json={"scenario": "payment_failed", "tool": "check_payment_status", "times": 2},
+    )
+    assert ok.json() == {"armed": True}
+    state = client.app.state.fake
+    assert state.take("mcp", "get_food_cart") is None
+    armed = state.take("mcp", "check_payment_status")
+    assert (armed.name, armed.remaining) == ("payment_failed", 1)

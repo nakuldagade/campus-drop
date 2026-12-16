@@ -15,8 +15,13 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from fake_mcp.domain import DOMAIN_SCENARIOS
+from fake_mcp.domain.world import World
+
 ACCESS_TTL_SECONDS = 432_000  # live authorization_code example: 5 days
-REFRESH_EXPIRES_IN = 2_592_000  # live refresh example: 30 days
+# Live refresh example: expires_in 2592000 (30 days). The fake mints refreshed access tokens with
+# exactly this TTL, so the expires_in it returns is the real lifetime of the token it issued.
+REFRESH_EXPIRES_IN = 2_592_000
 CODE_TTL_SECONDS = 120  # live: code is single use, 120 s
 
 # Scenario targets: "mcp" applies to tools/list and tools/call, "token" to POST /auth/token.
@@ -35,6 +40,7 @@ MCP_SCENARIOS = frozenset(
         "tool_error",
         "success_false",
     }
+    | DOMAIN_SCENARIOS
 )
 TOKEN_SCENARIOS = frozenset({"server_error", "invalid_grant", "no_expires_in", "bad_json"})
 REGISTER_SCENARIOS = frozenset({"server_error"})
@@ -83,6 +89,7 @@ class ArmedScenario:
     name: str
     remaining: int
     retry_after: str | None = None
+    tool: str | None = None  # only fires on tools/call of this tool; None = any tools/* request
 
 
 @dataclass
@@ -95,27 +102,49 @@ class FakeState:
     refresh: dict[str, tuple[str, str]] = field(default_factory=dict)  # token -> (user, scope)
     counters: Counter[str] = field(default_factory=Counter)
     armed: dict[str, list[ArmedScenario]] = field(default_factory=dict)
+    worlds: dict[str, World] = field(default_factory=dict)  # per fake user id
+    polls_to_success: int = 2  # check_payment_status: PENDING this many times, then SUCCESS
     _lock: threading.RLock = field(default_factory=threading.RLock)
 
     # ------------------------------------------------------------------ scenarios
     def arm(
-        self, target: str, name: str, *, times: int = 1, retry_after: str | None = None
+        self,
+        target: str,
+        name: str,
+        *,
+        times: int = 1,
+        retry_after: str | None = None,
+        tool: str | None = None,
     ) -> None:
         if name not in SCENARIOS.get(target, frozenset()):
             raise ValueError(f"unknown scenario {target}:{name}")
         with self._lock:
-            self.armed.setdefault(target, []).append(ArmedScenario(name, times, retry_after))
+            self.armed.setdefault(target, []).append(ArmedScenario(name, times, retry_after, tool))
 
-    def take(self, target: str) -> ArmedScenario | None:
-        """Consume one use of the oldest armed scenario for `target`."""
+    def take(self, target: str, tool: str | None = None) -> ArmedScenario | None:
+        """Consume one use of the oldest armed scenario for `target` that matches `tool`
+        (the tools/call name, or None for tools/list and non-MCP targets)."""
         with self._lock:
             queue = self.armed.get(target, [])
-            while queue and queue[0].remaining <= 0:
-                queue.pop(0)
-            if not queue:
-                return None
-            queue[0].remaining -= 1
-            return queue[0]
+            queue[:] = [a for a in queue if a.remaining > 0]
+            for armed in queue:
+                if armed.tool is None or armed.tool == tool:
+                    armed.remaining -= 1
+                    return armed
+            return None
+
+    @property
+    def lock(self) -> threading.RLock:
+        return self._lock
+
+    def world(self, user_id: str) -> World:
+        with self._lock:
+            return self.worlds.setdefault(user_id, World())
+
+    def user_for(self, token: str) -> str | None:
+        with self._lock:
+            entry = self.access.get(token)
+            return entry.user_id if entry else None
 
     def reset(self) -> None:
         with self._lock:
@@ -125,7 +154,9 @@ class FakeState:
             self.refresh.clear()
             self.counters.clear()
             self.armed.clear()
+            self.worlds.clear()
             self.tools_page_size = None
+            self.polls_to_success = 2
 
     # ------------------------------------------------------------------ OAuth
     def register(self, redirect_uris: list[str], client_name: str) -> RegisteredClient:
@@ -152,9 +183,9 @@ class FakeState:
             )
             return code
 
-    def _mint(self, user_id: str, scope: str) -> str:
+    def _mint(self, user_id: str, scope: str, ttl: int = ACCESS_TTL_SECONDS) -> str:
         token = f"fake-at-{secrets.token_urlsafe(24)}"
-        self.access[token] = AccessToken(user_id, scope, self.clock() + ACCESS_TTL_SECONDS)
+        self.access[token] = AccessToken(user_id, scope, self.clock() + ttl)
         return token
 
     def exchange_code(
@@ -186,7 +217,7 @@ class FakeState:
             if owner is None:
                 return None
             user_id, scope = owner
-            access = self._mint(user_id, scope)
+            access = self._mint(user_id, scope, REFRESH_EXPIRES_IN)
             self.refresh[access] = (user_id, scope)
             return access, access
 

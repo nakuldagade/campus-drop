@@ -5,8 +5,14 @@ Each mount is a low-level `mcp.server.Server` whose tools/list comes verbatim fr
 - requires a valid Bearer access token issued by the fake OAuth server (401 otherwise);
 - applies the X-Fake-Scenario header, or a scenario armed in FakeState, to tools/* requests.
 
-M0 needs tools/list only. tools/call validates arguments against the fixture schema and returns a
-fictional placeholder; per-tool behaviour arrives in M1.
+tools/call validates arguments against the fixture schema, then runs the stateful per-user
+behaviour in fake_mcp.domain (Food, Dineout, Scenes). Tools without fake behaviour (Instamart,
+widget-only tools) return a fictional placeholder.
+
+X-Fake-Scenario may carry several comma-separated names. HTTP and JSON-RPC scenarios short-circuit
+in the gate; `place_timeout_before_success` answers 504 without reaching the tool and
+`place_timeout_after_success` runs the tool (the order exists) and then answers 504, for placement
+tools only.
 """
 
 from __future__ import annotations
@@ -21,6 +27,7 @@ from mcp.server.context import ServerRequestContext
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from fake_mcp.domain import PLACEMENT_TOOLS, CallContext, ToolFailureError, dispatch
 from fake_mcp.fixtures import load_tools, tool_by_name
 from fake_mcp.state import FakeState
 
@@ -52,13 +59,14 @@ def _text_result(payload: dict[str, Any], *, is_error: bool = False) -> types.Ca
     )
 
 
-def _scope_scenario(ctx: ServerRequestContext[Any, Any]) -> str | None:
-    request = ctx.request
-    scope = getattr(request, "scope", None)
-    if isinstance(scope, dict):
-        value = scope.get("fake_scenario")
-        return value if isinstance(value, str) else None
-    return None
+def _scope_value(ctx: ServerRequestContext[Any, Any], key: str) -> Any:
+    scope = getattr(ctx.request, "scope", None)
+    return scope.get(key) if isinstance(scope, dict) else None
+
+
+def _scope_scenarios(ctx: ServerRequestContext[Any, Any]) -> frozenset[str]:
+    value = _scope_value(ctx, "fake_scenarios")
+    return value if isinstance(value, frozenset) else frozenset()
 
 
 def build_server(server: str, state: FakeState) -> Server[Any]:
@@ -74,10 +82,10 @@ def build_server(server: str, state: FakeState) -> Server[Any]:
         next_cursor = str(end) if end < len(tools) else None
         return types.ListToolsResult(tools=tools[start:end], next_cursor=next_cursor)
 
-    async def call_tool(
+    async def call_tool(  # noqa: PLR0911 - one return per outcome kind
         ctx: ServerRequestContext[Any, Any], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        scenario = _scope_scenario(ctx)
+        scenarios = _scope_scenarios(ctx)
         tool = tool_by_name(server, params.name)
         if tool is None:
             return _text_result(
@@ -94,12 +102,12 @@ def build_server(server: str, state: FakeState) -> Server[Any]:
             return _text_result(
                 {"success": False, "error": {"message": f"Invalid {where}"}}, is_error=True
             )
-        if scenario == "tool_error":
+        if "tool_error" in scenarios:
             return _text_result(
                 {"success": False, "error": {"message": "Restaurant is closed right now"}},
                 is_error=True,
             )
-        if scenario == "success_false":
+        if "success_false" in scenarios:
             return _text_result(
                 {
                     "success": False,
@@ -110,6 +118,25 @@ def build_server(server: str, state: FakeState) -> Server[Any]:
                     },
                 }
             )
+        user = _scope_value(ctx, "fake_user")
+        if isinstance(user, str):
+            with state.lock:
+                call = CallContext(
+                    server=server,
+                    world=state.world(user),
+                    scenarios=scenarios,
+                    now=state.clock(),
+                    polls_to_success=state.polls_to_success,
+                )
+                try:
+                    data = dispatch(params.name, dict(args), call)
+                except ToolFailureError as failure:
+                    error: dict[str, Any] = {"message": failure.message}
+                    if failure.report_id:
+                        error["reportId"] = failure.report_id
+                    return _text_result({"success": False, "error": error}, is_error=True)
+            if data is not None:
+                return _text_result({"success": True, "data": data})
         return _text_result(
             {"success": True, "data": {"fixture": True, "tool": params.name, "server": server}}
         )
@@ -147,36 +174,54 @@ class McpGate:
             return
 
         body = await _read_body(receive)
-        method, request_id = _rpc_method(body)
+        method, request_id, tool_name = _rpc_method(body)
         if method in TOOLS_METHODS:
             self.state.bump(f"{self.server}:{method}")
             header = headers.get(SCENARIO_HEADER, b"").decode("latin-1")
-            armed = None if header else self.state.take("mcp")
-            scenario = header or (armed.name if armed else "")
+            names = {n.strip() for n in header.split(",") if n.strip()}
+            armed = None if header else self.state.take("mcp", tool_name)
+            if armed:
+                names.add(armed.name)
             retry_after = headers.get(RETRY_AFTER_HEADER, b"").decode("latin-1") or (
                 (armed.retry_after if armed else None) or "30"
             )
-            if scenario in _HTTP_SCENARIOS:
-                status, payload = _HTTP_SCENARIOS[scenario]
-                extra = [(b"retry-after", retry_after.encode())] if status == 429 else []
-                await _send_json(send, status, payload, extra=extra)
+            for scenario in sorted(names):
+                if scenario in _HTTP_SCENARIOS:
+                    status, payload = _HTTP_SCENARIOS[scenario]
+                    extra = [(b"retry-after", retry_after.encode())] if status == 429 else []
+                    await _send_json(send, status, payload, extra=extra)
+                    return
+                if scenario in _RPC_SCENARIOS:
+                    code, message = _RPC_SCENARIOS[scenario]
+                    await _send_json(
+                        send,
+                        200,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": request_id,
+                            "error": {"code": code, "message": message},
+                        },
+                    )
+                    return
+            placement = method == "tools/call" and tool_name in PLACEMENT_TOOLS
+            if placement and "place_timeout_before_success" in names:
+                await _send_json(send, 504, {"error": "gateway_timeout"})
                 return
-            if scenario in _RPC_SCENARIOS:
-                code, message = _RPC_SCENARIOS[scenario]
-                await _send_json(
-                    send,
-                    200,
-                    {
-                        "jsonrpc": "2.0",
-                        "id": request_id,
-                        "error": {"code": code, "message": message},
-                    },
-                )
+            scope = {
+                **scope,
+                "fake_scenarios": frozenset(names),
+                "fake_user": self.state.user_for(token),
+            }
+            if placement and "place_timeout_after_success" in names:
+                await self.app(scope, _replay(body), _discard)
+                await _send_json(send, 504, {"error": "gateway_timeout"})
                 return
-            if scenario:
-                scope = {**scope, "fake_scenario": scenario}
 
         await self.app(scope, _replay(body), send)
+
+
+async def _discard(message: Message) -> None:
+    """Swallow the real response: the tool ran, but the caller never hears back."""
 
 
 async def _read_body(receive: Receive) -> bytes:
@@ -204,15 +249,22 @@ def _replay(body: bytes) -> Receive:
     return receive
 
 
-def _rpc_method(body: bytes) -> tuple[str | None, Any]:
+def _rpc_method(body: bytes) -> tuple[str | None, Any, str | None]:
+    """(method, id, tools/call name) of a single JSON-RPC request body."""
     try:
         data = json.loads(body) if body else None
     except ValueError:
-        return None, None
+        return None, None, None
     if isinstance(data, dict):
         method = data.get("method")
-        return (method if isinstance(method, str) else None), data.get("id")
-    return None, None
+        params = data.get("params")
+        name = params.get("name") if isinstance(params, dict) else None
+        return (
+            (method if isinstance(method, str) else None),
+            data.get("id"),
+            (name if isinstance(name, str) else None),
+        )
+    return None, None, None
 
 
 async def _send_json(
