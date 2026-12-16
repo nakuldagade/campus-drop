@@ -1,7 +1,7 @@
-"""Soft coupling to the swiggy app so core never imports it at module load.
+"""Bridge from core to the swiggy app (connection export and the DELETE /me revoke hook).
 
-The swiggy models and `revoke_for_user` hook may not exist yet (parallel work); every helper
-degrades to a safe default.
+core never imports swiggy at module load (swiggy imports core); the revoke hook is imported
+lazily inside the function.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any
 import structlog
 from asgiref.sync import sync_to_async
 from django.apps import apps
-from django.core.exceptions import AppRegistryNotReady
 
 if TYPE_CHECKING:
     from core.models import User
@@ -22,18 +21,12 @@ _CONNECTION_LABEL = "swiggy.SwiggyConnection"
 logger = structlog.get_logger(__name__)
 
 
-def _connection_model() -> Any | None:
-    try:
-        return apps.get_model(_CONNECTION_LABEL)
-    except (LookupError, AppRegistryNotReady):
-        return None
+def _connection_model() -> Any:
+    return apps.get_model(_CONNECTION_LABEL)
 
 
 def get_connection(user: User) -> Any | None:
-    model = _connection_model()
-    if model is None:
-        return None
-    return model.objects.filter(user=user).first()
+    return _connection_model().objects.filter(user=user).first()
 
 
 def is_connected(user: User) -> bool:
@@ -59,16 +52,11 @@ def connection_summary(user: User) -> dict[str, Any] | None:
 async def revoke_for_user(user: User) -> None:
     """Best-effort upstream logout and token wipe via swiggy.services.revoke_for_user.
 
-    TODO(swiggy): remove the ImportError guard once swiggy.services lands. Failures never block
-    account deletion.
+    Any failure (including an import problem) is logged as a warning and never blocks account
+    deletion.
     """
     try:
-        services = importlib.import_module("swiggy.services")
-        hook = services.revoke_for_user
-    except (ImportError, AttributeError):
-        logger.info("swiggy_revoke_hook_missing")
-        return
-    try:
+        hook = importlib.import_module("swiggy.services").revoke_for_user
         if inspect.iscoroutinefunction(hook):
             await hook(user)
         else:
