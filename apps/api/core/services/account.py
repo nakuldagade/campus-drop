@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.hashing import hash_email, hash_user_id
-from core.models import AuditEvent, AuditStatus, Consent, EmailOTP, User
+from core.models import AuditEvent, AuditStatus, Consent, EmailOTP, User, UserSession
 from core.services import audit, swiggy_bridge
 from core.services.profile import roles_for, section_summary
 
@@ -65,15 +65,19 @@ def export_user(user: User) -> dict[str, Any]:
     }
 
 
+def track_session(sender: Any, request: Any, user: Any, **kwargs: Any) -> None:  # noqa: ARG001
+    """user_logged_in receiver: remember the (rotated) session key for this user."""
+    key = getattr(getattr(request, "session", None), "session_key", None)
+    if key and user is not None:
+        UserSession.objects.update_or_create(session_key=key, defaults={"user": user})
+
+
 def purge_sessions(user_id: str) -> int:
-    """Delete every server-side session belonging to the user."""
-    doomed = [
-        s.pk
-        for s in Session.objects.filter(expire_date__gt=timezone.now()).iterator()
-        if s.get_decoded().get("_auth_user_id") == user_id
-    ]
-    Session.objects.filter(pk__in=doomed).delete()
-    return len(doomed)
+    """Delete every server-side session belonging to the user (indexed by UserSession)."""
+    keys = list(UserSession.objects.filter(user_id=user_id).values_list("session_key", flat=True))
+    deleted = Session.objects.filter(pk__in=keys).delete()[0]
+    UserSession.objects.filter(user_id=user_id).delete()
+    return deleted
 
 
 def delete_account(user: User) -> None:

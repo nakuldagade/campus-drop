@@ -10,6 +10,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 
 class DietPreference(models.TextChoices):
@@ -230,6 +231,21 @@ class AuditEvent(models.Model):
         ]
 
 
+class UserSession(models.Model):
+    """Which Django session keys belong to which user, so DELETE /me can purge them by index
+    instead of decoding every row of django_session. Written by the user_logged_in signal."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="session_keys")
+    session_key = models.CharField(max_length=40, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user"], name="core_usersession_user_idx"),
+            models.Index(fields=["created_at"], name="core_usersession_created_idx"),
+        ]
+
+
 class CacheEntry(models.Model):
     """Backing table for Django's DatabaseCache (rate limits, ADR 0002). Managed here so that it
     is created by migrate (and gets RLS) instead of by a separate createcachetable step."""
@@ -240,3 +256,45 @@ class CacheEntry(models.Model):
 
     class Meta:
         db_table = "django_cache"
+
+
+class ConfirmationPurpose(models.TextChoices):
+    FOOD_PLACE = "food_place"
+    DINEOUT_BOOK = "dineout_book"
+    SCENES_ORDER = "scenes_order"
+
+
+class ConfirmationToken(models.Model):
+    """Single-use confirmation token state (ADR 0011). The token string itself is never stored,
+    only its binding hash. `id` is the token's jti."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="confirmation_tokens")
+    purpose = models.CharField(max_length=16, choices=ConfirmationPurpose.choices)
+    subject_id = models.UUIDField()
+    binding_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    superseded_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(purpose__in=ConfirmationPurpose.values),
+                name="core_conftoken_purpose_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(expires_at__gt=F("created_at")), name="core_conftoken_expiry_after"
+            ),
+            models.CheckConstraint(
+                condition=Q(consumed_at__isnull=True) | Q(superseded_at__isnull=True),
+                name="core_conftoken_one_end_state",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["purpose", "subject_id", "created_at"], name="core_conftoken_subject_idx"
+            ),
+            models.Index(fields=["expires_at"], name="core_conftoken_expires_idx"),
+        ]

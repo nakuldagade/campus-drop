@@ -79,6 +79,8 @@ def _rls_flags() -> dict[str, bool]:
 
 def test_rls_is_enabled_on_ours_and_djangos_tables_and_is_reversible() -> None:
     flags = _rls_flags()
+    # Every table in the schema, including django_migrations, must have RLS on.
+    assert flags and all(flags.values()), [t for t, on in flags.items() if not on]
     for table in (
         "core_user",
         "core_consent",
@@ -88,6 +90,7 @@ def test_rls_is_enabled_on_ours_and_djangos_tables_and_is_reversible() -> None:
         "django_cache",
         "django_migrations",
         "core_auditevent",
+        "core_usersession",
     ):
         assert flags[table] is True, table
     with connection.schema_editor() as editor:

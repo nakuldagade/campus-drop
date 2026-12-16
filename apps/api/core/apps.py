@@ -9,3 +9,8 @@ class CoreConfig(AppConfig):
         from .logging import configure_logging
 
         configure_logging()
+        from django.contrib.auth.signals import user_logged_in
+
+        from .services.account import track_session
+
+        user_logged_in.connect(track_session, dispatch_uid="core-track-session")

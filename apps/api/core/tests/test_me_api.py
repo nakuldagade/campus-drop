@@ -253,3 +253,23 @@ def test_campus_sections_lists_active_only_sorted(signed_in: ApiClient, section:
 
 def test_campus_sections_requires_auth(api: ApiClient) -> None:
     assert api.get("/campus/sections").status_code == 401
+
+
+def test_login_tracks_session_key_and_delete_purges_only_that_users_sessions(
+    signed_in: ApiClient, user: User
+) -> None:
+    from django.test import Client
+
+    from core.models import UserSession
+
+    other = User.objects.create_user("zz@svkmmumbai.onmicrosoft.com")
+    other_client = Client()
+    other_client.force_login(other)
+    mine = list(UserSession.objects.filter(user=user).values_list("session_key", flat=True))
+    assert len(mine) == 1 and Session.objects.filter(pk=mine[0]).exists()
+    assert UserSession.objects.filter(user=other).count() == 1
+    assert signed_in.delete("/me").status_code == 204
+    assert not Session.objects.filter(pk=mine[0]).exists()
+    assert not UserSession.objects.filter(user_id=user.pk).exists()
+    assert UserSession.objects.filter(user=other).count() == 1
+    assert other_client.get("/api/v1/me").status_code == 200
