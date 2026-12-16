@@ -1,8 +1,18 @@
 import { motion, useReducedMotion } from "framer-motion";
 
+interface ScooterRoadProps {
+  /**
+   * 0..1 progress towards the gate. When given, the scooter sits at that point (a countdown);
+   * otherwise it loops along the road as decoration.
+   */
+  progress?: number;
+}
+
 /** Decorative scooter on a road. Static when the user prefers reduced motion. */
-export function ScooterRoad() {
+export function ScooterRoad({ progress }: ScooterRoadProps) {
   const reduce = useReducedMotion();
+  const counting = progress !== undefined;
+  const at = counting ? `${Math.round(Math.min(1, Math.max(0, progress)) * 88)}%` : "45%";
   return (
     <div
       aria-hidden="true"
@@ -15,14 +25,17 @@ export function ScooterRoad() {
       <div className="absolute inset-y-0 right-[8%] w-1 bg-brand/80" />
       <motion.svg
         data-reduced-motion={reduce ? "true" : "false"}
+        data-progress={counting ? at : undefined}
         viewBox="0 0 64 40"
         className="absolute bottom-2 h-14 w-20"
-        initial={{ left: reduce ? "45%" : "0%" }}
-        animate={{ left: reduce ? "45%" : "88%" }}
+        initial={{ left: counting || reduce ? at : "0%" }}
+        animate={{ left: counting || reduce ? at : "88%" }}
         transition={
           reduce
             ? { duration: 0 }
-            : { duration: 6, ease: "linear", repeat: Infinity, repeatType: "loop" }
+            : counting
+              ? { duration: 1, ease: "linear" }
+              : { duration: 6, ease: "linear", repeat: Infinity, repeatType: "loop" }
         }
       >
         <circle cx="12" cy="30" r="6" fill="#fff" />

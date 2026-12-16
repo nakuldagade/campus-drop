@@ -39,3 +39,13 @@ export function useCountdown(initial = 0): [number, (seconds: number) => void] {
     },
   ];
 }
+
+/** Current time in ms, refreshed every `everyMs` (default 1 s). */
+export function useNow(everyMs = 1000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(id);
+  }, [everyMs]);
+  return now;
+}

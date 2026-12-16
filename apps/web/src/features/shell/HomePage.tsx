@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { useMe } from "../auth/hooks";
+import { HomeDrops } from "../drop/HomeDrops";
 
 export function HomePage() {
   const me = useMe();
@@ -22,13 +23,7 @@ export function HomePage() {
           </Link>
         </Card>
       ) : null}
-      <Card className="space-y-1">
-        <h2 className="text-lg text-ink">Drops are coming</h2>
-        <p className="text-sm text-ink-2">
-          Drop, Copilot and Fest arrive in later milestones. For now you can set up your profile and
-          connect Swiggy.
-        </p>
-      </Card>
+      <HomeDrops />
     </div>
   );
 }

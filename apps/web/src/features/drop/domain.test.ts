@@ -41,9 +41,9 @@ describe("polling intervals", () => {
     expect(paymentPollInterval(makePayment({ next_poll_after_ms: 1000 }))).toBe(
       PAYMENT_MIN_POLL_MS,
     );
-    expect(paymentPollInterval(makePayment({ next_poll_after_ms: null, state: "unresolved" }))).toBe(
-      false,
-    );
+    expect(
+      paymentPollInterval(makePayment({ next_poll_after_ms: null, state: "unresolved" })),
+    ).toBe(false);
     expect(paymentPollInterval(undefined)).toBe(false);
   });
 

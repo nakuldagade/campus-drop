@@ -30,9 +30,7 @@ describe("useRoomState", () => {
         if (since === "3" && status === "DRAFT" && seen.length === 2)
           return new HttpResponse(null, { status: 204, headers: { "X-Room-Version": "3" } });
         if (seen.length >= 3) status = "PENDING_PAYMENT";
-        return HttpResponse.json(
-          makeRoom({ version: seen.length >= 3 ? 4 : 3, status }),
-        );
+        return HttpResponse.json(makeRoom({ version: seen.length >= 3 ? 4 : 3, status }));
       }),
     );
     const { wrapper, client } = wrapperFor();
