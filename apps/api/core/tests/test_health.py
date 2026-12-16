@@ -57,3 +57,19 @@ def test_mcp_base_check_connects_to_a_listening_port(settings) -> None:
 def test_mcp_base_check_without_host_fails(settings) -> None:
     settings.SWIGGY_MCP_BASE = "not a url"
     assert asyncio.run(health.check_mcp_base()) is False
+
+
+def test_readyz_is_rate_limited_per_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    from freezegun import freeze_time
+
+    async def ok() -> bool:
+        return True
+
+    monkeypatch.setattr(health, "check_mcp_base", ok)
+    monkeypatch.setattr(health, "check_database", ok)
+    client = Client(REMOTE_ADDR="198.51.100.77")
+    with freeze_time("2026-12-15 10:00:00"):  # one fixed rate-limit window
+        codes = [client.get("/api/v1/readyz").status_code for _ in range(31)]
+        other = Client(REMOTE_ADDR="198.51.100.78").get("/api/v1/readyz").status_code
+    assert codes[:30] == [200] * 30 and codes[30] == 429
+    assert other == 200

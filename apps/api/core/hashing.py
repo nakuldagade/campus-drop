@@ -1,7 +1,6 @@
 """HMAC-SHA256 hashing with HASH_PEPPER for identifiers kept in logs, audit rows and OTP tables.
 
-NOTE: swiggy/hashing.py (mcp-integration-engineer) should re-export from here, or vice versa,
-so there is exactly one implementation.
+swiggy/hashing.py re-exports from here, so there is exactly one implementation.
 """
 
 from __future__ import annotations

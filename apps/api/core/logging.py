@@ -2,7 +2,7 @@
 
 Allowed fields are correlation_id, tool, hashed_user, duration_ms, status and error_class.
 Any key matching SENSITIVE_KEY (token, secret, password, authorization, code_verifier, otp,
-email) is dropped, at any depth.
+email, cookie, session, address, phone, code, state) is dropped, at any depth.
 """
 
 from __future__ import annotations
@@ -18,7 +18,11 @@ from django.conf import settings
 if TYPE_CHECKING:
     from collections.abc import MutableMapping
 
-SENSITIVE_KEY = re.compile(r"token|secret|password|authorization|code_verifier|otp|email", re.I)
+SENSITIVE_KEY = re.compile(
+    r"token|secret|password|authorization|verifier|otp|email|cookie|session|address|phone"
+    r"|(^|_)code($|_)|(^|_)state($|_)",
+    re.I,
+)
 _HANDLER_NAME = "campus-drop-json"
 
 
@@ -42,18 +46,40 @@ def redact_sensitive(
     return event_dict
 
 
+def drop_request_exceptions(
+    logger: Any, method_name: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
+    """django.request logs the exception (its message may carry user input): drop it in prod."""
+    if not settings.DEBUG and event_dict.get("logger") == "django.request":
+        event_dict.pop("exc_info", None)
+        event_dict.pop("exception", None)
+    return event_dict
+
+
 def _shared_processors() -> list[Any]:
     return [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_logger_name,
         structlog.stdlib.add_log_level,
         structlog.processors.TimeStamper(fmt="iso", utc=True),
+        drop_request_exceptions,
         structlog.processors.format_exc_info,
         redact_sensitive,
     ]
 
 
-PAYLOAD_LOGGERS = ("mcp", "mcp_types", "httpx2", "httpcore2", "httpx", "httpcore")
+# django.server (runserver) and uvicorn.access print the request line including the query
+# string, which carries the OAuth ?code=&state= on the Swiggy callback.
+PAYLOAD_LOGGERS = (
+    "django.server",
+    "uvicorn.access",
+    "mcp",
+    "mcp_types",
+    "httpx2",
+    "httpcore2",
+    "httpx",
+    "httpcore",
+)
 
 
 def configure_logging() -> None:

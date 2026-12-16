@@ -39,6 +39,12 @@ Mail transport:
 Rate limiting storage:
 - django-ratelimit needs a shared cache. M0 uses Django `DatabaseCache` on Supabase (`createcachetable`), because there is no Redis.
 
+Rate-limit assumptions (M0 review):
+- **Per-IP limits are abuse-level only (200/h for OTP start and verify).** Students share campus NAT addresses, so a tight per-IP cap would lock out a whole lab. The real controls are per-email (5 starts/h, 60 s cooldown) and the per-code attempt counter (5 wrong tries lock the code).
+- **Client IP** comes from `core.ratelimit.client_ip`: `REMOTE_ADDR` unless `TRUSTED_PROXY_COUNT` > 0, in which case the Nth entry from the right of `X-Forwarded-For`. The same function feeds django-ratelimit (`RATELIMIT_IP_META_KEY`) and the OTP IP hash.
+- **Accepted for the pilot:** `DatabaseCache.incr` is not atomic under concurrency, so a burst can slip a few requests past a ratelimit window. OTP guessing is unaffected because attempts are counted on the locked `EmailOTP` row.
+- **OTP mail is sent after the DB commit.** If SMTP fails the row is deleted and the caller gets 503; codes invalidated by that start stay invalidated.
+
 **Later upgrade, not built in M0:** "Sign in with Microsoft" (Entra ID OAuth/OIDC, single tenant).
 - It would replace OTP mail delivery and prove tenant membership directly.
 - It needs an app registration in the SVKM tenant, which an admin must approve.

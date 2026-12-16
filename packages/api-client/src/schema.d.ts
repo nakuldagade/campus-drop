@@ -271,6 +271,8 @@ export interface components {
             }[] | null;
             /** Retry After Seconds */
             retry_after_seconds?: number | null;
+            /** Report Id */
+            report_id?: string | null;
         };
         /** EmailStartOut */
         EmailStartOut: {
@@ -1038,6 +1040,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadyOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
                 };
             };
             /** @description Service Unavailable */

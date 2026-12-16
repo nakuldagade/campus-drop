@@ -30,6 +30,7 @@ class ProblemOut(Schema):
     correlation_id: str
     errors: list[dict[str, object]] | None = None
     retry_after_seconds: int | None = None
+    report_id: str | None = None
 
 
 class CsrfOut(Schema):

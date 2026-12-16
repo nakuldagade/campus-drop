@@ -55,3 +55,30 @@ def test_configure_is_idempotent() -> None:
     configure_logging()
     named = [h for h in logging.getLogger().handlers if h.get_name() == "campus-drop-json"]
     assert len(named) == 1
+
+
+def test_widened_redaction_and_exception_dropping(settings: object) -> None:
+    from django.test.utils import override_settings
+
+    from core.logging import drop_request_exceptions
+
+    out = redact_sensitive(
+        None,
+        "info",
+        {
+            "event": "x",
+            "code": "1",
+            "state": "2",
+            "cookie": "c",
+            "session_key": "s",
+            "phone": "p",
+            "address": "a",
+            "code_verifier": "v",
+            "error_class": "E",
+        },
+    )
+    event = {"logger": "django.request", "exc_info": True, "exception": "boom"}
+    with override_settings(DEBUG=False):
+        assert drop_request_exceptions(None, "error", dict(event)) == {"logger": "django.request"}
+    with override_settings(DEBUG=True):
+        assert drop_request_exceptions(None, "error", dict(event)) == event

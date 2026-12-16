@@ -137,13 +137,15 @@ def test_five_wrong_codes_gives_attempts_exceeded(api: ApiClient) -> None:
     assert statuses[-1].json()["type"].endswith("otp-attempts-exceeded")
 
 
-def test_verify_ip_rate_limit(api: ApiClient) -> None:
+def test_verify_ip_limit_is_abuse_level(api: ApiClient) -> None:
+    from unittest import mock
+
+    from core import ratelimit
+
     api.fetch_csrf()
-    codes = [
-        api.post("/auth/email/verify", {"email": EMAIL, "code": "123456"}).status_code
-        for _ in range(31)
-    ]
-    assert codes[-1] == 429
+    with mock.patch("core.api.ratelimit.enforce", wraps=ratelimit.enforce) as spy:
+        api.post("/auth/email/verify", {"email": EMAIL, "code": "123456"})
+    assert spy.call_args.args[1:3] == ("auth-email-verify", "200/h")
 
 
 def test_disabled_account_is_403(api: ApiClient) -> None:

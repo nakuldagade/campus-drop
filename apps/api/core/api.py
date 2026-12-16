@@ -87,11 +87,11 @@ async def auth_email_start(request: HttpRequest, payload: EmailStartIn) -> Statu
     operation_id="auth_email_verify",
 )
 async def auth_email_verify(request: HttpRequest, payload: EmailVerifyIn) -> EmailVerifyOut:
-    await ratelimit.enforce(request, "auth-email-verify", "30/h")
+    await ratelimit.enforce(request, "auth-email-verify", "200/h")
     user, _created = await sync_to_async(otp.verify_otp)(payload.email, payload.code)
     await alogin(request, user)  # rotates session key and CSRF token
     me = await sync_to_async(build_me)(user)
-    return EmailVerifyOut(me=cast("MeOut", me), csrf_token=get_token(request))
+    return EmailVerifyOut(me=MeOut.model_validate(me), csrf_token=get_token(request))
 
 
 @router.post(
@@ -113,9 +113,9 @@ async def auth_logout(request: HttpRequest) -> Status[None]:
     summary="Current user",
     operation_id="me_get",
 )
-async def me_get(request: HttpRequest) -> Any:
+async def me_get(request: HttpRequest) -> MeOut:
     await ratelimit.enforce(request, "me-get", "120/m", per="user")
-    return await sync_to_async(build_me)(_user(request))
+    return MeOut.model_validate(await sync_to_async(build_me)(_user(request)))
 
 
 @router.patch(
@@ -125,7 +125,7 @@ async def me_get(request: HttpRequest) -> Any:
     summary="Update profile, diet preferences and analytics consent",
     operation_id="me_update",
 )
-async def me_update(request: HttpRequest, payload: MeUpdateIn) -> Any:
+async def me_update(request: HttpRequest, payload: MeUpdateIn) -> MeOut:
     await ratelimit.enforce(request, "me-update", "30/m", per="user")
     sent = payload.model_fields_set
     update = ProfileUpdate()
@@ -143,7 +143,7 @@ async def me_update(request: HttpRequest, payload: MeUpdateIn) -> Any:
         update_profile(user, update)
         return build_me(user)
 
-    return await sync_to_async(work)()
+    return MeOut.model_validate(await sync_to_async(work)())
 
 
 @router.get(
@@ -191,11 +191,12 @@ async def healthz(request: HttpRequest) -> HealthOut:
 
 @router.get(
     "/readyz",
-    response={200: ReadyOut, 503: ReadyOut},
+    response={200: ReadyOut, 503: ReadyOut, 429: ProblemOut},
     summary="Readiness probe (database and MCP base reachability)",
     operation_id="readyz",
 )
 async def readyz(request: HttpRequest) -> Status[ReadyOut]:
+    await ratelimit.enforce(request, "readyz", "30/m")
     db_ok = await health.check_database()
     mcp_ok = await health.check_mcp_base()
     ready = db_ok and mcp_ok

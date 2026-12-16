@@ -1,9 +1,8 @@
 """Production settings. Fails to boot when required env is missing (ADR 0008)."""
 
-from django.core.exceptions import ImproperlyConfigured
-
 from .base import *
 from .base import env
+from .checks import validate_production
 
 DEBUG = False
 
@@ -31,11 +30,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
 SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000)
 
-if not SWIGGY_OAUTH_REDIRECT_URI.startswith("https://"):
-    raise ImproperlyConfigured("SWIGGY_OAUTH_REDIRECT_URI must be HTTPS in production.")
-if MCP_MODE not in {"fake", "live"}:
-    raise ImproperlyConfigured("MCP_MODE must be 'fake' or 'live'.")
-if len(SECRET_KEY) < 32:
-    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be at least 32 characters.")
-if not FERNET_KEYS:
-    raise ImproperlyConfigured("FERNET_KEYS must contain at least one key.")
+SECURE_REDIRECT_EXEMPT = [r"^api/v1/healthz$", r"^api/v1/readyz$"]  # probes speak plain HTTP
+ADMIN_ENABLED = env.bool("ADMIN_ENABLED", default=False)
+
+validate_production(globals())
