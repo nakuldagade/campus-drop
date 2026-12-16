@@ -94,6 +94,12 @@ export interface MenuItemOut {
   in_stock: boolean;
   customisable: boolean;
   orderable: boolean;
+  /**
+   * Not in the frozen contract. Live samples show items with default variations are orderable and
+   * the backend sends the defaults; when it supplies their names (e.g. "Dal Makhani · Gulab Jamun")
+   * we show them under the item. Optional, so it degrades to nothing.
+   */
+  default_variation_text?: string | null;
 }
 export interface MenuOut {
   restaurant: { id: string; name: string; is_open: boolean };
