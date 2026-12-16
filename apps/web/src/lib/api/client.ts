@@ -27,9 +27,11 @@ async function ensureCsrf(force = false): Promise<string> {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  query?: Record<string, string | boolean | undefined>;
+  query?: Record<string, string | number | boolean | undefined>;
+  /** Extra request headers, e.g. Idempotency-Key and If-Match. */
+  headers?: Record<string, string>;
   signal?: AbortSignal | undefined;
 }
 
@@ -42,7 +44,10 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
 }
 
 async function rawFetch(path: string, opts: RequestOptions, csrf?: string): Promise<Response> {
-  const headers: Record<string, string> = { Accept: "application/json, application/problem+json" };
+  const headers: Record<string, string> = {
+    Accept: "application/json, application/problem+json",
+    ...opts.headers,
+  };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (csrf) headers["X-CSRFToken"] = csrf;
   let res: Response;

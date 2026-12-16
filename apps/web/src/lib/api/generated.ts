@@ -49,3 +49,5 @@ export type Problem = Omit<S["ProblemOut"], "detail" | "errors"> & {
   errors?: ProblemFieldError[];
   report_id?: string;
 };
+
+export * from "./m1-contract";
