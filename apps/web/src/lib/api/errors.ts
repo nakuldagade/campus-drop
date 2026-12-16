@@ -1,4 +1,4 @@
-import type { Problem, ProblemFieldError } from "./types";
+import type { Problem, ProblemFieldError } from "./generated";
 
 const PREFIX = "urn:campus-drop:problem:";
 

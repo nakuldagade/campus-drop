@@ -10,7 +10,7 @@ import type {
   SwiggyConnectOut,
   SwiggyDisconnectOut,
   SwiggyStatusOut,
-} from "./types";
+} from "./generated";
 
 export const api = {
   emailStart: (email: string) =>

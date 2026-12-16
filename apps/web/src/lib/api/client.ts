@@ -1,6 +1,6 @@
 import { API_BASE_URL } from "../env";
 import { ApiError, fromProblem, networkError } from "./errors";
-import type { CsrfOut, Problem } from "./types";
+import type { CsrfOut, Problem } from "./generated";
 
 const UNSAFE = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
