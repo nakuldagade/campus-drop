@@ -1,13 +1,11 @@
 {
-  "_provenance": "public docs, 2026-12-15, PROVISIONAL — re-record from live tools/list",
-  "_source": "https://mcp.swiggy.com/builders/docs/reference/food/<tool>.md",
+  "_provenance": "mixed: per-tool _provenance; live tools/list via /mcp, transcribed 2026-12-16 for the tools in docs/swiggy-live-tools-2026-12-16.md, the rest PROVISIONAL",
+  "_source": "docs/swiggy-live-tools-2026-12-16.md (live); public reference pages (provisional)",
   "_notes": {
-    "_all": "Schemas transcribed from the public per-tool reference pages (parameter tables). Descriptions are condensed. Live tools/list may differ (it is per user). additionalProperties is not stated on the pages and is omitted.",
-    "update_food_cart": "cartItems item fields are NOT documented as input; properties inferred from the FoodCartItem cart response (menu_item_id, quantity, variants|variantsV2, addons). None marked required.",
-    "place_food_order": "paymentMethod enum not stated (page: UPI, SwiggyPay, Cash/COD per cart options).",
-    "confirm_order": "addressId, lat, lng are 'required for Food' on the page; conditional, so not in required.",
-    "report_error": "toolContext nested value types undocumented.",
-    "check_payment_status": "Page marks this tool as mutating (food auto-confirm); ADR 0006 treats it as safe."
+    "_all": "Tools with _provenance 'live ...' carry the live inputSchema from docs/swiggy-live-tools-2026-12-16.md. Others stay PROVISIONAL from the public reference (widget-only or unused: get_food_delivery_status, report_error, create_address, delete_address).",
+    "update_food_cart": "variants[] item keys are listed without required markers on the live page; variantsV2 and addons mark group_id/variation_id and choice_id/group_id as required.",
+    "confirm_order": "Live lists orderId, addressId, cartId, lat/lng (Food) and paasId (IM/Dineout); transactionId is not listed and was dropped.",
+    "check_payment_status": "finalize exists on live; we never send it."
   },
   "tools": [
     {
@@ -33,7 +31,8 @@
           "couponCode",
           "addressId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "check_payment_status",
@@ -43,33 +42,38 @@
         "properties": {
           "paasId": {
             "type": "string",
-            "description": "Payment transaction id from the place-order or checkout response."
+            "description": "Payment transaction id from the place-order response."
           },
           "orderId": {
             "type": "string",
-            "description": "Order ID from the place-order or checkout response."
+            "description": "Order ID from the place-order response (Food: echo)."
           },
           "addressId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order for auto-confirm."
+            "description": "Food only: echo from place_food_order."
           },
           "cartId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order for auto-confirm."
+            "description": "Food only: echo from place_food_order."
           },
           "lat": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food only: echo from place_food_order only if returned."
           },
           "lng": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "finalize": {
+            "type": "boolean",
+            "description": "Internal; not used by this app."
           }
         },
         "required": [
           "paasId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "confirm_order",
@@ -81,35 +85,32 @@
             "type": "string",
             "description": "Order ID returned by the place-order tool."
           },
-          "transactionId": {
-            "type": "string",
-            "description": "Transaction ID from the place-order tool (Instamart/Dineout/Scenes)."
-          },
-          "paasId": {
-            "type": "string",
-            "description": "Payment transaction ID from the place-order tool (Instamart/Dineout/Scenes)."
-          },
           "addressId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order."
+            "description": "Food: echo from place_food_order."
           },
           "cartId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order."
+            "description": "Food: echo from place_food_order."
           },
           "lat": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food: echo from place_food_order only if returned."
           },
           "lng": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "paasId": {
+            "type": "string",
+            "description": "Instamart/Dineout: payment transaction id from the place-order tool."
           }
         },
         "required": [
           "orderId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "create_address",
@@ -193,7 +194,8 @@
           "userName",
           "userPhone"
         ]
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "delete_address",
@@ -209,7 +211,8 @@
         "required": [
           "addressId"
         ]
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "fetch_food_coupons",
@@ -234,7 +237,8 @@
           "restaurantId",
           "addressId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "flush_food_cart",
@@ -242,7 +246,8 @@
       "inputSchema": {
         "type": "object",
         "properties": {}
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_addresses",
@@ -272,14 +277,15 @@
           },
           "latitude": {
             "type": "number",
-            "description": "Latitude; pass together with longitude."
+            "description": "Location hint; pass together with longitude."
           },
           "longitude": {
             "type": "number",
-            "description": "Longitude; pass together with latitude."
+            "description": "Location hint; pass together with latitude."
           }
         }
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_food_cart",
@@ -299,7 +305,8 @@
         "required": [
           "addressId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_food_delivery_status",
@@ -315,7 +322,8 @@
         "required": [
           "orderId"
         ]
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "get_food_order_details",
@@ -331,7 +339,8 @@
         "required": [
           "orderId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_food_orders",
@@ -341,24 +350,25 @@
         "properties": {
           "addressId": {
             "type": "string",
-            "description": "Resolves request coordinates only; does not filter orders."
+            "description": "Resolves request coordinates only; orders span all addresses."
           },
           "activeOnly": {
             "type": "boolean",
-            "description": "Return only active or in-progress orders.",
+            "description": "Return only active orders.",
             "default": false
           },
           "orderCount": {
             "type": "number",
-            "description": "Number of past orders to fetch.",
-            "maximum": 15,
-            "default": 5
+            "description": "Number of orders, newest first.",
+            "default": 5,
+            "maximum": 15
           }
         },
         "required": [
           "addressId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_payment_options",
@@ -368,10 +378,16 @@
         "properties": {
           "addressId": {
             "type": "string",
-            "description": "Food only: same addressId used for get_food_cart."
+            "description": "Food: same addressId used for get_food_cart (recommended)."
+          },
+          "cartAmount": {
+            "type": "number",
+            "description": "Deprecated.",
+            "deprecated": true
           }
         }
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_restaurant_menu",
@@ -379,38 +395,34 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "addressId": {
-            "type": "string",
-            "description": "Address ID from get_addresses."
-          },
-          "latitude": {
-            "type": "number",
-            "description": "Latitude; pass together with longitude."
-          },
-          "longitude": {
-            "type": "number",
-            "description": "Longitude; pass together with latitude."
-          },
           "restaurantId": {
             "type": "string",
             "description": "Restaurant ID from search_restaurants."
           },
+          "addressId": {
+            "type": "string",
+            "description": "Address ID from get_addresses."
+          },
           "page": {
             "type": "number",
-            "description": "Page number for category pagination.",
+            "description": "Category page, 1-based.",
+            "minimum": 1,
             "default": 1
           },
           "pageSize": {
             "type": "number",
             "description": "Categories per page.",
+            "minimum": 1,
             "maximum": 8,
             "default": 5
           }
         },
         "required": [
-          "restaurantId"
+          "restaurantId",
+          "addressId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "place_food_order",
@@ -424,15 +436,19 @@
           },
           "paymentMethod": {
             "type": "string",
-            "description": "Payment method selected from the cart or payment options."
+            "description": "Cash or UPI; explicit for UPI-eligible users.",
+            "enum": [
+              "Cash",
+              "UPI"
+            ]
           },
           "intentApp": {
             "type": "string",
-            "description": "UPI app identifier; leave blank unless get_food_cart specifies it."
+            "description": "Echo platforms.mobile.methods[].id byte-for-byte."
           },
           "generateUPIQR": {
             "type": "boolean",
-            "description": "Enable the scan-QR UPI flow."
+            "description": "Desktop scan-QR UPI flow."
           },
           "noteToRestaurant": {
             "type": "string",
@@ -442,7 +458,8 @@
         "required": [
           "addressId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "report_error",
@@ -479,7 +496,8 @@
           "tool",
           "errorMessage"
         ]
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "search_menu",
@@ -487,6 +505,11 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "query": {
+            "type": "string",
+            "description": "Dish name search query.",
+            "minLength": 1
+          },
           "addressId": {
             "type": "string",
             "description": "Address ID from get_addresses."
@@ -499,11 +522,6 @@
             "type": "number",
             "description": "Longitude; pass together with latitude."
           },
-          "query": {
-            "type": "string",
-            "description": "Dish name search query.",
-            "minLength": 1
-          },
           "restaurantIdOfAddedItem": {
             "type": "string",
             "description": "Restaurant ID to scope the search."
@@ -514,19 +532,19 @@
             "enum": [
               0,
               1
-            ],
-            "default": 0
+            ]
           },
           "offset": {
             "type": "number",
-            "description": "Pagination offset from a previous nextOffset.",
-            "default": 0
+            "description": "Pagination offset from a previous nextOffset."
           }
         },
         "required": [
           "query"
-        ]
-      }
+        ],
+        "additionalProperties": true
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "search_restaurants",
@@ -537,11 +555,14 @@
           "query": {
             "type": "string",
             "description": "Restaurant name or cuisine.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 256
           },
           "addressId": {
             "type": "string",
-            "description": "Address ID from get_addresses."
+            "description": "Address ID from get_addresses.",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "maxLength": 64
           },
           "latitude": {
             "type": "number",
@@ -554,24 +575,27 @@
           "offset": {
             "type": "number",
             "description": "Pagination offset from nextOffset.",
-            "default": 0
+            "minimum": 0,
+            "maximum": 10000
           },
           "filters": {
             "type": "array",
-            "description": "Filter IDs copied from availableFilters.",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Filter IDs echoed from availableFilters only."
           },
           "sortKey": {
             "type": "string",
-            "description": "Sort key copied from sorts."
+            "description": "Sort key echoed from sorts only."
           }
         },
         "required": [
           "query"
-        ]
-      }
+        ],
+        "additionalProperties": true
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "track_food_order",
@@ -581,10 +605,11 @@
         "properties": {
           "orderId": {
             "type": "string",
-            "description": "Order ID to track; omit to return all active orders."
+            "description": "Order ID to track; omit for all active orders."
           }
         }
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "update_food_cart",
@@ -594,11 +619,10 @@
         "properties": {
           "restaurantId": {
             "type": "string",
-            "description": "Restaurant ID for the cart."
+            "description": "Restaurant ID. A different restaurant replaces the cart."
           },
           "cartItems": {
             "type": "array",
-            "description": "Items to add, with their customisations.",
             "items": {
               "type": "object",
               "properties": {
@@ -611,23 +635,66 @@
                 "variants": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "type": "object",
+                    "properties": {
+                      "group_id": {
+                        "type": "string"
+                      },
+                      "variation_id": {
+                        "type": "string"
+                      }
+                    }
                   }
                 },
                 "variantsV2": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "type": "object",
+                    "properties": {
+                      "group_id": {
+                        "type": "string"
+                      },
+                      "variation_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "group_id",
+                      "variation_id"
+                    ]
                   }
                 },
                 "addons": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "type": "object",
+                    "properties": {
+                      "choice_id": {
+                        "type": "string"
+                      },
+                      "group_id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "choice_id",
+                      "group_id"
+                    ]
                   }
                 }
-              }
-            }
+              },
+              "required": [
+                "menu_item_id",
+                "quantity"
+              ]
+            },
+            "description": "Full desired cart lines. Addon keys are snake_case."
           },
           "addressId": {
             "type": "string",
@@ -647,14 +714,15 @@
           },
           "cutleryOptIn": {
             "type": "boolean",
-            "description": "Request cutlery (true) or skip it (false); omit to leave unchanged."
+            "description": "Request cutlery (true) or skip it (false)."
           }
         },
         "required": [
           "restaurantId",
           "cartItems"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     }
   ]
 }

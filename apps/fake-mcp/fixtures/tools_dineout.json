@@ -1,11 +1,9 @@
 {
-  "_provenance": "public docs, 2026-12-15, PROVISIONAL — re-record from live tools/list",
-  "_source": "https://mcp.swiggy.com/builders/docs/reference/dineout/<tool>.md",
+  "_provenance": "mixed: per-tool _provenance; live tools/list via /mcp, transcribed 2026-12-16 for the tools in docs/swiggy-live-tools-2026-12-16.md, the rest PROVISIONAL",
+  "_source": "docs/swiggy-live-tools-2026-12-16.md (live); public reference pages (provisional)",
   "_notes": {
-    "_all": "Schemas transcribed from the public per-tool reference pages (parameter tables). Descriptions are condensed. Live tools/list may differ (it is per user). additionalProperties is not stated on the pages and is omitted.",
-    "create_cart": "slotId/itemId/reservationTime/guestCount required only for DEAL_TICKET_PURCHASE; billAmount only for DINEOUT. Conditional, so not in required.",
-    "render_restaurants_dineout": "searches[].filters object shape undocumented.",
-    "book_table": "itemId format restaurantId-ticketId stated in prose; no regex given."
+    "_all": "Tools with _provenance 'live ...' carry the live inputSchema. get_payment_options, render_restaurants_dineout and report_error stay PROVISIONAL (the live page gives no dineout get_payment_options args).",
+    "create_cart": "Live lists slotId, itemId, reservationTime, guestCount for bookings; billAmount/source (DINEOUT bill pay) were not transcribed and were dropped."
   },
   "tools": [
     {
@@ -20,15 +18,15 @@
           },
           "slotId": {
             "type": "number",
-            "description": "Slot ID from the selected slot deal."
+            "description": "slotId from the selected deal."
           },
           "itemId": {
             "type": "string",
-            "description": "Deal/ticket item ID (restaurantId-ticketId)."
+            "description": "Deal item ID (restaurantId-ticketId)."
           },
           "reservationTime": {
             "type": "number",
-            "description": "Unix timestamp from the selected slot."
+            "description": "Epoch from the selected slot."
           },
           "guestCount": {
             "type": "number",
@@ -38,15 +36,15 @@
           },
           "latitude": {
             "type": "number",
-            "description": "Latitude from the user address."
+            "description": "Latitude."
           },
           "longitude": {
             "type": "number",
-            "description": "Longitude from the user address."
+            "description": "Longitude."
           },
           "paymentMethod": {
             "type": "string",
-            "description": "Omit or Cash for free deals; UPI for paid deals.",
+            "description": "Cash for free deals; UPI for paid deals.",
             "enum": [
               "Cash",
               "UPI"
@@ -54,15 +52,15 @@
           },
           "cartKey": {
             "type": "string",
-            "description": "Paid UPI only: cartKey from create_cart."
+            "description": "Paid deals: cartKey from create_cart."
           },
           "intentApp": {
             "type": "string",
-            "description": "Paid UPI only: UPI app id from get_payment_options."
+            "description": "Paid deals: UPI app id from get_payment_options."
           },
           "generateUPIQR": {
             "type": "boolean",
-            "description": "Paid UPI on desktop: true for a scannable QR."
+            "description": "Paid deals on desktop: scannable QR."
           }
         },
         "required": [
@@ -74,7 +72,8 @@
           "latitude",
           "longitude"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "check_payment_status",
@@ -84,33 +83,38 @@
         "properties": {
           "paasId": {
             "type": "string",
-            "description": "Payment transaction id from the place-order or checkout response."
+            "description": "Payment transaction id from the place-order response."
           },
           "orderId": {
             "type": "string",
-            "description": "Order ID from the place-order or checkout response."
+            "description": "Order ID from the place-order response (Food: echo)."
           },
           "addressId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order for auto-confirm."
+            "description": "Food only: echo from place_food_order."
           },
           "cartId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order for auto-confirm."
+            "description": "Food only: echo from place_food_order."
           },
           "lat": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food only: echo from place_food_order only if returned."
           },
           "lng": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "finalize": {
+            "type": "boolean",
+            "description": "Internal; not used by this app."
           }
         },
         "required": [
           "paasId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "confirm_order",
@@ -122,35 +126,32 @@
             "type": "string",
             "description": "Order ID returned by the place-order tool."
           },
-          "transactionId": {
-            "type": "string",
-            "description": "Transaction ID from the place-order tool (Instamart/Dineout/Scenes)."
-          },
-          "paasId": {
-            "type": "string",
-            "description": "Payment transaction ID from the place-order tool (Instamart/Dineout/Scenes)."
-          },
           "addressId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order."
+            "description": "Food: echo from place_food_order."
           },
           "cartId": {
             "type": "string",
-            "description": "Food only: echo from place_food_order."
+            "description": "Food: echo from place_food_order."
           },
           "lat": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food: echo from place_food_order only if returned."
           },
           "lng": {
             "type": "number",
-            "description": "Food only: echo from place_food_order if returned."
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "paasId": {
+            "type": "string",
+            "description": "Instamart/Dineout: payment transaction id from the place-order tool."
           }
         },
         "required": [
           "orderId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "create_cart",
@@ -160,7 +161,7 @@
         "properties": {
           "restaurantId": {
             "type": "string",
-            "description": "Restaurant identifier."
+            "description": "Restaurant ID."
           },
           "cartType": {
             "type": "string",
@@ -180,30 +181,21 @@
           },
           "slotId": {
             "type": "number",
-            "description": "Slot ID (DEAL_TICKET_PURCHASE)."
+            "description": "Booking: slotId."
           },
           "itemId": {
             "type": "string",
-            "description": "Item ID restaurantId-ticketId (DEAL_TICKET_PURCHASE)."
+            "description": "Booking: item ID (restaurantId-ticketId)."
           },
           "reservationTime": {
             "type": "number",
-            "description": "Unix timestamp (DEAL_TICKET_PURCHASE)."
+            "description": "Booking: epoch from the slot."
           },
           "guestCount": {
             "type": "number",
-            "description": "Number of guests (DEAL_TICKET_PURCHASE).",
+            "description": "Booking: number of guests.",
             "minimum": 1,
             "maximum": 20
-          },
-          "billAmount": {
-            "type": "number",
-            "description": "Bill amount in rupees (DINEOUT)."
-          },
-          "source": {
-            "type": "string",
-            "description": "Source for a bill payment cart.",
-            "default": "direct-payment-cart"
           }
         },
         "required": [
@@ -212,7 +204,8 @@
           "latitude",
           "longitude"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_available_slots",
@@ -226,15 +219,15 @@
           },
           "date": {
             "type": "string",
-            "description": "Starting date, YYYY-MM-DD or numeric epoch string."
+            "description": "Start date, YYYY-MM-DD; 7 days are returned."
           },
           "latitude": {
             "type": "number",
-            "description": "User latitude."
+            "description": "Latitude."
           },
           "longitude": {
             "type": "number",
-            "description": "User longitude."
+            "description": "Longitude."
           }
         },
         "required": [
@@ -243,7 +236,8 @@
           "latitude",
           "longitude"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_booking_status",
@@ -259,7 +253,8 @@
         "required": [
           "orderId"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "get_payment_options",
@@ -272,7 +267,8 @@
             "description": "Food only: same addressId used for get_food_cart."
           }
         }
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "get_restaurant_details",
@@ -286,11 +282,11 @@
           },
           "latitude": {
             "type": "number",
-            "description": "Latitude, same as used in the search."
+            "description": "Latitude."
           },
           "longitude": {
             "type": "number",
-            "description": "Longitude, same as used in the search."
+            "description": "Longitude."
           }
         },
         "required": [
@@ -298,7 +294,8 @@
           "latitude",
           "longitude"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     },
     {
       "name": "render_restaurants_dineout",
@@ -350,7 +347,8 @@
           "restaurantIds",
           "searches"
         ]
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "report_error",
@@ -387,7 +385,8 @@
           "tool",
           "errorMessage"
         ]
-      }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
     },
     {
       "name": "search_restaurants_dineout",
@@ -397,7 +396,36 @@
         "properties": {
           "query": {
             "type": "string",
-            "description": "Restaurant name, cuisine, area, category or vibe; a single term."
+            "description": "A single term: name, cuisine, area, category or vibe."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum restaurants to return.",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "offset": {
+            "type": "number",
+            "description": "Restaurants to skip, for paging."
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Facet ids (group:value), echoed."
+          },
+          "sortKey": {
+            "type": "string",
+            "description": "Sort key, echoed."
           },
           "entityType": {
             "type": "string",
@@ -408,35 +436,6 @@
               "RESTAURANT_CATEGORY",
               "ambience_tags"
             ]
-          },
-          "latitude": {
-            "type": "number",
-            "description": "Latitude of the area to search."
-          },
-          "longitude": {
-            "type": "number",
-            "description": "Longitude of the area to search."
-          },
-          "limit": {
-            "type": "number",
-            "description": "Maximum restaurants to return.",
-            "maximum": 30,
-            "default": 10
-          },
-          "filters": {
-            "type": "array",
-            "description": "Facet ids (group:value) from availableFilters.",
-            "items": {
-              "type": "string"
-            }
-          },
-          "sortKey": {
-            "type": "string",
-            "description": "Sort key from availableSorts."
-          },
-          "offset": {
-            "type": "number",
-            "description": "Restaurants to skip, for paging."
           }
         },
         "required": [
@@ -444,7 +443,8 @@
           "latitude",
           "longitude"
         ]
-      }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
     }
   ]
 }

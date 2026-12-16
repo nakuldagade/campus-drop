@@ -22,10 +22,23 @@ def raw_fixture(server: str) -> dict[str, Any]:
 
 @cache
 def load_tools(server: str) -> tuple[types.Tool, ...]:
-    """Tools for one server, validated as MCP `Tool` models (wire field names)."""
+    """Tools for one server, validated as MCP `Tool` models (wire field names). Keys starting with
+    `_` (per-tool `_provenance`) are fixture metadata and never go on the wire."""
     return tuple(
-        types.Tool.model_validate(item, by_alias=True) for item in raw_fixture(server)["tools"]
+        types.Tool.model_validate(
+            {k: v for k, v in item.items() if not k.startswith("_")}, by_alias=True
+        )
+        for item in raw_fixture(server)["tools"]
     )
+
+
+def tool_provenance(server: str, name: str) -> str | None:
+    """The `_provenance` marker of one tool in the fixture file."""
+    for item in raw_fixture(server)["tools"]:
+        if item["name"] == name:
+            value = item.get("_provenance")
+            return value if isinstance(value, str) else None
+    return None
 
 
 def tool_by_name(server: str, name: str) -> types.Tool | None:
