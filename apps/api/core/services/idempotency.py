@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
+import structlog
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -25,6 +27,7 @@ from core.models import IdempotencyRecord, IdempotencyStatus, User
 
 KEY_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 TTL = timedelta(hours=24)
+logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,18 @@ def request_hash(body: Any) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+def _stale_after() -> timedelta:
+    return timedelta(seconds=settings.IDEMPOTENCY_IN_PROGRESS_TTL_SECONDS)
+
+
 def begin(user: User, key: str, method: str, path: str, body: Any) -> Outcome:
+    """Claim the key, or replay the stored response.
+
+    A fresh IN_PROGRESS row raises IdempotencyInProgress (409). One older than
+    IDEMPOTENCY_IN_PROGRESS_TTL_SECONDS is a crashed attempt and is reclaimed (replay=False).
+    The reclaimer must still verify side effects with the upstream before repeating them
+    (CLAUDE.md rule 3: check get_food_orders before re-placing an order).
+    """
     validate_key(key)
     digest = request_hash(body)
     now = timezone.now()
@@ -73,14 +87,25 @@ def begin(user: User, key: str, method: str, path: str, body: Any) -> Outcome:
             return Outcome(replay=False, record=record)
         except IntegrityError:
             pass
+        # Everything below is decided while holding the row lock.
         record = IdempotencyRecord.objects.select_for_update().get(user=user, key=key)
-    if record.request_hash != digest or record.method != method[:8] or record.path != path[:255]:
-        raise IdempotencyKeyReused()
-    if record.status != IdempotencyStatus.COMPLETED:
-        raise IdempotencyInProgress()
-    return Outcome(
-        replay=True, record=record, status=record.response_status, body=record.response_body
-    )
+        if (
+            record.request_hash != digest
+            or record.method != method[:8]
+            or record.path != path[:255]
+        ):
+            raise IdempotencyKeyReused()
+        if record.status == IdempotencyStatus.COMPLETED:
+            return Outcome(
+                replay=True, record=record, status=record.response_status, body=record.response_body
+            )
+        if record.created_at > now - _stale_after():
+            raise IdempotencyInProgress()
+        record.created_at = now
+        record.expires_at = now + TTL
+        record.save(update_fields=["created_at", "expires_at"])
+        logger.warning("idempotency_reclaimed_stale")
+        return Outcome(replay=False, record=record)
 
 
 def complete(record: IdempotencyRecord, status: int, body: Any) -> None:
