@@ -17,6 +17,8 @@ dependencies = [
   "django-environ>=0.12",
   "django-cors-headers>=4.7",
   "jsonschema>=4.23",
+  "langgraph>=0.4",
+  "pyyaml>=6",
 ]
 
 [dependency-groups]
@@ -33,6 +35,7 @@ dev = [
   "mypy>=1.16",
   "django-stubs[compatible-mypy]>=5.2",
   "types-jsonschema>=4.23",
+  "types-pyyaml>=6.0.12.20261206",
 ]
 
 [tool.uv]
