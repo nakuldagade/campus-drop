@@ -39,7 +39,8 @@ DEFAULT_ADDRESS_ID = "addr-fixture-home"
 class Variation:
     variation_id: str
     name: str
-    price: float  # added to the item price
+    price: float  # additive (priceModel "additive"); 0 is sent as an absent `price`
+    in_stock: bool = True
 
 
 @dataclass(frozen=True)
@@ -47,7 +48,7 @@ class VariantGroup:
     group_id: str
     name: str
     variations: tuple[Variation, ...]
-    required: bool = True
+    default: str | None = None  # the variation flagged `default: 1`; None = must choose
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,8 @@ class MenuItem:
     addons: tuple[Addon, ...] = ()
     oos_candidate: bool = False  # goes out of stock under the item_out_of_stock scenario
     in_stock: bool = True
+    min_addons: int = 0
+    rating: str = "4.4"
 
 
 @dataclass(frozen=True)
@@ -91,12 +94,18 @@ _SIZE = VariantGroup(
     "grp-size",
     "Size",
     (Variation("var-regular", "Regular", 0.0), Variation("var-large", "Large", 60.0)),
+    default="var-regular",
+)
+_PORTION = VariantGroup(  # no default: the item must be customised (disabled in the app)
+    "grp-portion",
+    "Portion",
+    (Variation("var-half", "Half", 0.0), Variation("var-full", "Full", 90.0)),
 )
 _SPICE = VariantGroup(
     "grp-spice",
     "Spice level",
-    (Variation("var-mild", "Mild", 0.0), Variation("var-hot", "Hot", 0.0)),
-    required=False,
+    (Variation("var-mild", "Mild", 0.0), Variation("var-hot", "Hot", 0.0, in_stock=False)),
+    default="var-mild",
 )
 _RAITA = Addon("choice-raita", "grp-sides", "Fixture Raita", 30.0)
 _CHEESE = Addon("choice-cheese", "grp-extra", "Extra cheese", 25.0)
@@ -119,7 +128,7 @@ RESTAURANTS: tuple[Restaurant, ...] = (
                 249.0,
                 False,
                 "Biryani",
-                variants_v2=(_SIZE,),  # the variant-required item (not orderable in M1)
+                variations=(_PORTION,),  # no default variation: needs customisation
                 addons=(_RAITA,),
             ),
             MenuItem(
@@ -195,7 +204,7 @@ RESTAURANTS: tuple[Restaurant, ...] = (
                 "Sandwiches",
                 variations=(_SIZE,),
                 addons=(_CHEESE,),
-                oos_candidate=True,
+                min_addons=1,  # needs an addon: disabled in the app
             ),
             MenuItem("item-fx-cold-coffee", "Sample Cold Coffee", 89.0, True, "Drinks"),
         ),

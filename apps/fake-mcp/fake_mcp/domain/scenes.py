@@ -44,6 +44,7 @@ def _shows(ev: dict[str, Any], now: float) -> list[dict[str, Any]]:
                 "venueId": ev["venueId"],
                 "show_time_ist": when.strftime("%a, %d %b, %I:%M %p"),
                 "show_time_unix": int(when.timestamp()),
+                "when": when,
                 "tickets": [
                     {"ticketId": tid, "name": name, "price": price, "available": available}
                     for tid, name, price, available in ev["tickets"]
@@ -53,24 +54,34 @@ def _shows(ev: dict[str, Any], now: float) -> list[dict[str, Any]]:
     return out
 
 
+def money(rupees: float) -> dict[str, Any]:
+    """Protobuf Money as seen live: units is a string."""
+    whole = int(rupees)
+    return {
+        "currencyCode": "INR",
+        "units": str(whole),
+        "nanos": round((rupees - whole) * 1_000_000_000),
+    }
+
+
 def _card(ev: dict[str, Any], now: float) -> dict[str, Any]:
+    """Live discover card: display strings for date and price."""
     first = _shows(ev, now)[0]
+    low = _min_price(ev)
     return {
         "eventId": ev["eventId"],
-        "title": ev["title"],
-        "venue": ev["venue"],
-        "locality": ev["locality"],
-        "upcomingDate": first["show_time_ist"],
-        "price": {"min": _min_price(ev)},
-        "isFree": _min_price(ev) == 0,
-        "genres": ev["genres"],
+        "eventName": ev["title"],
+        "venueName": ev["venue"],
+        "area": ev["locality"],
+        "date": first["when"].strftime("%a, %d %b onwards"),
+        "price": "Free" if low == 0 else f"Starts at ₹{int(low)}",
     }
 
 
 def discover_events(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     return {
         "events": [_card(e, ctx.now) for e in catalog.EVENTS],
-        "collections": [dict(c) for c in catalog.EVENT_CHIPS],
+        "collectionChips": [dict(c) for c in catalog.EVENT_CHIPS],
     }
 
 
@@ -86,25 +97,87 @@ def get_events_collection(args: dict[str, Any], ctx: CallContext) -> dict[str, A
 
 def search_events(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     query = str(args["query"]).lower()
-    found = [e for e in catalog.EVENTS if query in e["title"].lower()]
+    found = [e for e in catalog.EVENTS if query in e["title"].lower()]  # ≤ 4 suggestions
     return {"suggestions": [_card(e, ctx.now) for e in found[:MAX_SEARCH]]}
 
 
 def get_event_details(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
+    """Shape not sampled live; mirrors the card plus venueId and upcomingDate."""
     ev = _require_event(args["eventId"])
+    card = _card(ev, ctx.now)
     return {
-        **_card(ev, ctx.now),
+        **card,
         "venueId": ev["venueId"],
+        "upcomingDate": card["date"],
         "description": "A fictional event used by the fake server.",
-        "price": {"min": _min_price(ev), "max": max(t[2] for t in ev["tickets"])},
+    }
+
+
+def _listing_show(show: dict[str, Any]) -> dict[str, Any]:
+    start = show["when"].astimezone(UTC)
+    end = start + timedelta(hours=2)
+    return {
+        "id": str(show["showId"]),  # live: string; create_event_cart wants int(id)
+        "timeRange": {
+            "startTime": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "endTime": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+        "venue": {"venueId": show["venueId"]},
+        "maxAvailableInventory": 50,
+        "tickets": [
+            {
+                "id": t["ticketId"],
+                "name": t["name"],
+                "availableInventory": 50 if t["available"] else 0,
+                "price": {
+                    "price": money(t["price"]),
+                    "discountedPrice": money(t["price"]),
+                    "coverCharge": money(0),
+                },
+                "tnc": "<p>Fixture terms: entry 30 minutes before the show.</p>",
+                "status": "TICKET_STATUS_AVAILABLE" if t["available"] else "TICKET_STATUS_SOLD_OUT",
+            }
+            for t in show["tickets"]
+        ],
+        "purchaseRules": {"allowedCovers": {"min": 1, "max": 10}, "allowedType": "COVERS"},
+        "status": "ENTITIES_DISCOVERY_STATE_ON_SALE",
+        "show_time_unix": show["show_time_unix"],
+        "show_time_ist": show["show_time_ist"],
     }
 
 
 def list_event_shows(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
+    """Live shape: eventShowListing{dateSummary, venueDetails, dateGroupedEventShow, eventInfo}."""
     ev = _require_event(args["eventId"])
-    if args.get("venueId") not in (None, ev["venueId"]):
-        return {"shows": []}
-    return {"eventId": ev["eventId"], "shows": _shows(ev, ctx.now)}
+    shows = _shows(ev, ctx.now) if args.get("venueId") in (None, ev["venueId"]) else []
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for show in shows:
+        groups.setdefault(show["when"].strftime("%Y-%m-%d"), []).append(_listing_show(show))
+    return {
+        "eventShowListing": {
+            "dateSummary": [
+                {
+                    "date": {"year": int(d[:4]), "month": int(d[5:7]), "day": int(d[8:])},
+                    "totalAvailableInventory": 50,
+                    "status": "AVAILABLE",
+                }
+                for d in groups
+            ],
+            "venueDetails": [
+                {
+                    "id": ev["venueId"],
+                    "name": ev["venue"],
+                    "location": {"latLng": {"latitude": 19.11, "longitude": 72.84}},
+                    "address": f"Fixture Road, {ev['locality']}",
+                    "distance": 1200,
+                    "localityDisplayName": ev["locality"],
+                }
+            ],
+            "dateGroupedEventShow": [{"date": d, "eventShow": rows} for d, rows in groups.items()],
+            "eventInfo": {"id": ev["eventId"], "name": ev["title"], "languages": ["English"]},
+        },
+        "status": {"code": 0, "message": "OK"},
+    }
 
 
 def _find_ticket(args: dict[str, Any], ctx: CallContext) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -139,7 +212,7 @@ def create_event_cart(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         "checkoutMode": mode,
         "amount": amount,
     }
-    return {"cartKey": key, "checkoutMode": mode, "amount": amount, "currency": "INR"}
+    return {"cartKey": key, "checkoutMode": mode, "totalAmount": money(amount)}
 
 
 def place_event_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
@@ -182,7 +255,7 @@ def place_event_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         "upiIntentUrl": f"upi://pay?tr={payment.paas_id}",
         "isQrFlow": args.get("generateUPIQR") is True,
         "maxTimeToPollForInMs": 300000,
-        "amount": cart["amount"],
+        "totalAmount": money(cart["amount"]),
     }
 
 

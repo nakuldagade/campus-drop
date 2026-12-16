@@ -29,6 +29,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from fake_mcp.domain import (
     HTTP_500_FOR,
+    STRUCTURED_KEY,
     TIMEOUT_CREATED,
     TIMEOUT_NOT_CREATED,
     CallContext,
@@ -58,10 +59,16 @@ _RPC_SCENARIOS: dict[str, tuple[int, str]] = {
 }
 
 
-def _text_result(payload: dict[str, Any], *, is_error: bool = False) -> types.CallToolResult:
+def _text_result(
+    payload: dict[str, Any],
+    *,
+    is_error: bool = False,
+    structured: dict[str, Any] | None = None,
+) -> types.CallToolResult:
+    """Text JSON plus structuredContent (the same object unless the tool splits them)."""
     return types.CallToolResult(
         content=[types.TextContent(type="text", text=json.dumps(payload))],
-        structured_content=payload,
+        structured_content=structured if structured is not None else payload,
         is_error=is_error,
     )
 
@@ -145,7 +152,8 @@ def build_server(server: str, state: FakeState) -> Server[Any]:
                         error["reportId"] = failure.report_id
                     return _text_result({"success": False, "error": error}, is_error=True)
             if data is not None:
-                return _text_result({"success": True, "data": data})
+                structured = data.pop(STRUCTURED_KEY, None)
+                return _text_result({"success": True, "data": data}, structured=structured)
         return _text_result(
             {"success": True, "data": {"fixture": True, "tool": params.name, "server": server}}
         )

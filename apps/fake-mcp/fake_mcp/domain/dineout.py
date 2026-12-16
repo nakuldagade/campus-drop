@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
-from fake_mcp.domain import ToolFailureError, catalog
+from fake_mcp.domain import STRUCTURED_KEY, ToolFailureError, catalog
 from fake_mcp.domain.food import _require_upi_choice, planned_outcome
 from fake_mcp.domain.world import Order, Payment, new_id
 
@@ -26,21 +26,36 @@ def _require_restaurant(restaurant_id: str) -> dict[str, Any]:
 
 
 def _card(rest: dict[str, Any]) -> dict[str, Any]:
+    """Live search card shape (2026-12-16 sample); display strings for rating, cost, distance."""
     offers = []
+    deals = []
     if rest["free"]:
-        offers.append("Flat 10% off the bill (fixture)")
+        offers.append(
+            {"offerTitle": "Flat 10% off", "offerDescription": "On the total bill (fixture)"}
+        )
+        deals.append({"title": "Table booking (free)", "isFree": True})
     if rest["paid_price"]:
-        offers.append(f"Pre-book for Rs {int(rest['paid_price'])}, get 25% off (fixture)")
+        offers.append(
+            {
+                "offerTitle": "Pre-book deal",
+                "offerDescription": f"Pay ₹{int(rest['paid_price'])}, get 25% off (fixture)",
+            }
+        )
+        deals.append({"title": "Pre-booked deal", "isFree": False})
     return {
         "id": rest["id"],
         "name": rest["name"],
-        "cuisines": rest["cuisines"],
-        "rating": rest["rating"],
-        "costForTwo": rest["costForTwo"],
-        "distanceKm": rest["distanceKm"],
+        "cuisine": rest["cuisines"],
         "locality": rest["locality"],
+        "area": "Fixture West",
+        "rating": {"value": f"{rest['rating']:.1f}", "count": 120},
+        "costForTwo": f"₹{rest['costForTwo']} for two",
+        "distance": f"{rest['distanceKm']:g} km",
+        "highlights": [],
         "offers": offers,
-        "hasBookableDeals": True,
+        "bankOffers": [],
+        "vendorHighlights": [],
+        "availableDeals": deals,
     }
 
 
@@ -56,6 +71,11 @@ def search_restaurants_dineout(args: dict[str, Any], ctx: CallContext) -> dict[s
     page = rows[offset : offset + limit]
     return {
         "restaurants": [_card(r) for r in page],
+        "message": f"Found {len(rows)} restaurant(s)",
+        "latitude": args["latitude"],
+        "longitude": args["longitude"],
+        "total": len(rows),
+        "offset": offset,
         "nextOffset": offset + limit if offset + limit < len(rows) else None,
         "availableFilters": [{"id": "cuisine:Cafe", "label": "Cafe"}],
         "availableSorts": [{"key": "distance", "label": "Distance"}],
@@ -117,7 +137,16 @@ def get_available_slots(args: dict[str, Any], ctx: CallContext) -> dict[str, Any
         start = datetime.strptime(args["date"], "%Y-%m-%d").replace(tzinfo=IST)
     except ValueError as exc:
         raise ToolFailureError("Invalid date: use YYYY-MM-DD") from exc
-    return {"restaurantId": rest["id"], "slots": _slots(rest, start)}
+    slots = _slots(rest, start)
+    # Live: the text JSON carries only a message; the slot list is in structuredContent.
+    return {
+        "restaurantId": rest["id"],
+        "date": args["date"],
+        "message": f"Found {len(slots)} available slot(s)",
+        "latitude": args["latitude"],
+        "longitude": args["longitude"],
+        STRUCTURED_KEY: {"restaurantId": rest["id"], "slots": slots},
+    }
 
 
 def _find_deal(args: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:

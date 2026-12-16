@@ -47,10 +47,17 @@ def test_search_has_open_closed_unavailable_and_metadata() -> None:
     statuses = {r["availabilityStatus"] for r in out["restaurants"]}
     assert statuses == {"OPEN", "CLOSED", "UNAVAILABLE"}
     first = out["restaurants"][0]
-    assert {"distanceKm", "avgRating", "sla", "isPureVeg"} <= set(first)
+    assert {"distanceKm", "avgRating", "deliveryTimeRange", "costForTwo"} <= set(first)
+    assert "isPureVeg" not in first  # live: no restaurant-level veg flag
+    assert first["costForTwo"].startswith("₹")
     assert out["nextOffset"] is None
+    assert out["hasMore"] is False
     veg = s("search_restaurants", query="a", filters=["filter-pure-veg"], sortKey="sort-distance")
-    assert all(r["isPureVeg"] for r in veg["restaurants"])
+    assert {r["id"] for r in veg["restaurants"]} <= {
+        "rest-fx-thali",
+        "rest-fx-sandwich",
+        "rest-fx-dosa",
+    }
     dists = [r["distanceKm"] for r in veg["restaurants"]]
     assert dists == sorted(dists)
     assert s("search_restaurants", query="biryani")["restaurants"][0]["id"] == BIRYANI
@@ -63,16 +70,23 @@ def test_menu_pages_variants_and_stock() -> None:
     menu = s("get_restaurant_menu", restaurantId=BIRYANI, addressId=CAMPUS, pageSize=1)
     assert menu["hasMore"] is True
     assert len(menu["categories"]) == 1
-    biryani = menu["categories"][0]["items"][0]
-    assert biryani["variantsV2"][0]["variations"][1]["price"] == 60.0
-    assert biryani["addons"][0]["choice_id"] == "choice-raita"
+    chicken = menu["categories"][0]["items"][0]
+    assert chicken["priceModel"] == "additive"
+    assert chicken["variations"][1] == {
+        "name": "Full",
+        "id": "var-full",
+        "groupId": "grp-portion",
+        "isVeg": False,
+        "price": 90.0,
+        "inStock": 1,
+    }
+    assert not any("default" in v for v in chicken["variations"])
+    assert chicken["addons"][0]["choices"][0]["id"] == "choice-raita"
     page2 = s("get_restaurant_menu", restaurantId=BIRYANI, addressId=CAMPUS, page=2, pageSize=1)
     tandoor = page2["categories"][0]["subcategories"][0]["items"]
-    assert any(not i["inStock"] for i in tandoor)
+    assert any("inStock" not in i for i in tandoor)  # live: absent means not in stock
     oos = s("get_restaurant_menu", ("item_out_of_stock",), restaurantId=BIRYANI, addressId=CAMPUS)
-    assert oos["categories"][0]["items"][1]["inStock"] is False
-    chicken = menu["categories"][0]["items"][0]
-    assert chicken["variantsV2"][0]["required"] is True
+    assert "inStock" not in oos["categories"][0]["items"][1]
     with pytest.raises(ToolFailureError, match="restaurantId"):
         s("get_restaurant_menu", restaurantId="nope", addressId=CAMPUS)
     with pytest.raises(ToolFailureError, match="addressId"):
@@ -85,8 +99,12 @@ def test_search_menu_veg_filter_and_legacy_variations() -> None:
     assert out["items"]
     assert all(i["isVeg"] for i in out["items"])
     chaas = s("search_menu", query="chaas", restaurantIdOfAddedItem=THALI)["items"][0]
-    assert "variations" in chaas
-    assert "variantsV2" not in chaas
+    assert chaas["variations"][0]["default"] == 1
+    assert "price" not in chaas["variations"][0]  # ₹0 variations carry no price
+    assert "inStock" not in chaas["variations"][1]
+    assert chaas["restaurant_id"] == THALI
+    grill = s("search_menu", query="grilled")["items"][0]
+    assert grill["addons"][0]["minAddons"] == 1
     assert s("search_menu", query="biryani", vegFilter=1)["items"][0]["isVeg"] is True
 
 
@@ -103,10 +121,15 @@ def test_addresses_campus_and_default() -> None:
         "totalPages": 1,
         "hasMore": False,
     }
+    assert out["resolution"]["needsUserClarification"] is True
     chosen = s("get_addresses", selectedAddressId=CAMPUS, pageSize=1)
     assert chosen["defaultAddressId"] == CAMPUS
-    assert chosen["resolutionSource"] == "EXPLICIT"
+    assert chosen["resolution"]["resolutionSource"] == "explicit"
     assert chosen["pagination"]["hasMore"] is True
+    empty = s("get_addresses", ("no_saved_address",))
+    assert empty["addresses"] == []
+    assert "defaultAddressId" not in empty
+    assert empty["resolution"]["resolutionSource"] == "no_saved_address"
 
 
 # ---------------------------------------------------------------------------------- Food cart
@@ -128,13 +151,13 @@ def test_cart_variants_addons_and_replacement() -> None:
         {
             "menu_item_id": "item-fx-chk-biryani",
             "quantity": 1,
-            "variantsV2": [{"group_id": "grp-size", "variation_id": "var-large"}],
+            "variants": [{"group_id": "grp-portion", "variation_id": "var-full"}],
             "addons": [{"group_id": "grp-sides", "choice_id": "choice-raita"}],
         },
         {"menu_item_id": "item-fx-gulab", "quantity": 0},
     ]
     cart = fill_cart(s, items=items)
-    assert cart["items"][0]["subtotal"] == 249 + 60 + 30
+    assert cart["items"][0]["subtotal"] == 249 + 90 + 30
     assert cart["items"][0]["valid_addons"][0]["name"] == "Fixture Raita"
     first_id = cart["cartId"]
     same = fill_cart(s)
@@ -230,12 +253,22 @@ def test_coupons_fetch_and_apply() -> None:
 
 def test_payment_options_shapes() -> None:
     s = Session()
+    no_cart = s("get_payment_options", addressId=CAMPUS)
+    assert no_cart == {
+        "allMethods": [],
+        "agenticPaymentEligible": False,
+        "paymentAmount": None,
+        "placeOrderToolName": "place_food_order",
+    }
+    fill_cart(s)
     out = s("get_payment_options", addressId=CAMPUS)
+    assert out["agenticPaymentEligible"] is True
     assert out["platforms"]["mobile"]["methods"][0]["id"] == "fixture_upi_app_a"
     assert out["platforms"]["desktop"]["methods"][0]["id"] == "PayWithQR"
     assert out["cod"]["paymentMethod"] == "Cash"
     none = s("get_payment_options", ("upi_unavailable",), addressId=CAMPUS)
     assert "platforms" not in none
+    assert none["agenticPaymentEligible"] is False
 
 
 # ---------------------------------------------------------------------------------- placement
@@ -419,7 +452,9 @@ def slots(s: Session, rest: str) -> list[dict[str, Any]]:
     out = s(
         "get_available_slots", restaurantId=rest, date="2026-12-20", latitude=LAT, longitude=LNG
     )
-    return list(out["slots"])
+    assert "slots" not in out  # live: the text JSON only carries a message
+    assert out["message"].startswith("Found")
+    return list(out["_structured_content"]["slots"])
 
 
 def booking_args(slot: dict[str, Any], deal: dict[str, Any], rest: str) -> dict[str, Any]:
@@ -442,7 +477,9 @@ def test_dineout_search_details_and_slots() -> None:
     everything = s("search_restaurants_dineout", query="zzz", latitude=LAT, longitude=LNG, limit=1)
     assert everything["nextOffset"] == 1
     details = s("get_restaurant_details", restaurantId="do-fx-rooftop", latitude=LAT, longitude=LNG)
-    assert details["costForTwo"] == 1600
+    assert details["costForTwo"] == "₹1600 for two"
+    assert details["rating"]["value"] == "4.2"
+    assert details["distance"] == "2.4 km"
     rows = slots(s, "do-fx-terrace")
     assert len({r["dateStr"] for r in rows}) == 7
     deals = rows[0]["deals"]
@@ -512,7 +549,7 @@ def test_dineout_create_cart_rejections() -> None:
 def test_scenes_discovery() -> None:
     s = Session("scenes")
     found = s("discover_events", latitude=LAT, longitude=LNG)
-    assert {c["id"] for c in found["collections"]} >= {"genre-fx-music", "genre-fx-free"}
+    assert {c["id"] for c in found["collectionChips"]} >= {"genre-fx-music", "genre-fx-free"}
     free = s("get_events_collection", collectionIdentifier="genre-fx-free")
     assert [e["eventId"] for e in free["events"]] == ["ev-fx-openmic"]
     with pytest.raises(ToolFailureError, match="collection"):
@@ -521,23 +558,30 @@ def test_scenes_discovery() -> None:
     assert s("search_events", query="indie")["suggestions"][0]["eventId"] == "ev-fx-indie"
     details = s("get_event_details", eventId="ev-fx-indie")
     assert details["venueId"] == "ven-fx-hall"
-    assert details["price"] == {"min": 299.0, "max": 799.0}
+    assert details["price"] == "Starts at ₹299"
+    assert details["eventName"] == "Fixture Indie Night"
     with pytest.raises(ToolFailureError, match="eventId"):
         s("get_event_details", eventId="nope")
-    assert s("list_event_shows", eventId="ev-fx-indie", venueId="other")["shows"] == []
+    none = s("list_event_shows", eventId="ev-fx-indie", venueId="other")
+    assert none["eventShowListing"]["dateGroupedEventShow"] == []
 
 
 def first_show(s: Session, event_id: str) -> dict[str, Any]:
-    show = s("list_event_shows", eventId=event_id)["shows"][0]
+    listing = s("list_event_shows", eventId=event_id)["eventShowListing"]
+    show = listing["dateGroupedEventShow"][0]["eventShow"][0]
+    assert isinstance(show["id"], str)
     assert isinstance(show["show_time_unix"], int)
     assert "PM" in show["show_time_ist"]
+    assert show["tickets"][0]["price"]["price"]["currencyCode"] == "INR"
+    assert isinstance(show["tickets"][0]["price"]["price"]["units"], str)
+    assert show["tickets"][0]["tnc"].startswith("<p>")
     return dict(show)
 
 
 def cart_args(show: dict[str, Any], ticket: str) -> dict[str, Any]:
     return {
-        "venueId": show["venueId"],
-        "showId": show["showId"],
+        "venueId": show["venue"]["venueId"],
+        "showId": int(show["id"]),
         "ticketId": ticket,
         "showTime": show["show_time_unix"],
         "guestCount": 2,
@@ -566,7 +610,8 @@ def test_scenes_free_upi_and_unavailable() -> None:
         s("place_event_order", cartKey=sold_out["cartKey"], paymentMethod="UPI")
 
     paid = s("create_event_cart", **cart_args(show, "tkt-fx-ga"))
-    assert (paid["checkoutMode"], paid["amount"]) == ("UPI", 598.0)
+    assert paid["checkoutMode"] == "UPI"
+    assert paid["totalAmount"] == {"currencyCode": "INR", "units": "598", "nanos": 0}
     options = s("get_payment_options", cartKey=paid["cartKey"])
     assert "cod" not in options
     placed = s(
@@ -649,3 +694,25 @@ def test_dineout_booking_with_order_id_only() -> None:
 def test_unknown_tool_has_no_behaviour() -> None:
     ctx = CallContext("im", World(), frozenset(), NOW)
     assert dispatch("get_cart", {}, ctx) is None
+
+
+def test_default_variations_and_min_addons() -> None:
+    s = Session()
+    chaas = fill_cart(s, rest=THALI, items=[{"menu_item_id": "item-fx-chaas", "quantity": 1}])
+    assert chaas["items"][0]["subtotal"] == 39.0  # default variation, additive ₹0
+    with pytest.raises(ToolFailureError, match="addon"):
+        fill_cart(
+            s, rest="rest-fx-sandwich", items=[{"menu_item_id": "item-fx-grill", "quantity": 1}]
+        )
+    grill = fill_cart(
+        s,
+        rest="rest-fx-sandwich",
+        items=[
+            {
+                "menu_item_id": "item-fx-grill",
+                "quantity": 1,
+                "addons": [{"group_id": "grp-extra", "choice_id": "choice-cheese"}],
+            }
+        ],
+    )
+    assert grill["items"][0]["subtotal"] == 119 + 25

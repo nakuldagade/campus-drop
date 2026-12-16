@@ -20,7 +20,8 @@ DOMAIN_SCENARIOS = frozenset(
         "cart_changed",  # pre-place re-read differs; place rejects; UPI status CART_CHANGED
         "closed_restaurant",
         "item_out_of_stock",
-        "upi_unavailable",  # get_payment_options without `platforms`
+        "upi_unavailable",  # get_payment_options without `platforms` (agentic not eligible)
+        "no_saved_address",  # get_addresses returns the live empty shape
         "place_timeout_created",  # order created, response lost (504)
         "place_timeout_not_created",  # 504, nothing created
         "place_lookup_fails",  # get_food_orders answers 500
@@ -46,6 +47,11 @@ TIMEOUT_CREATED = {
 }
 TIMEOUT_NOT_CREATED = {"place_timeout_not_created": PLACEMENT_TOOLS}
 HTTP_500_FOR = {"place_lookup_fails": frozenset({"get_food_orders"})}
+
+
+# A handler may return this key: its value becomes structuredContent and the rest goes to the
+# text block (live Dineout get_available_slots does this).
+STRUCTURED_KEY = "_structured_content"
 
 
 class ToolFailureError(Exception):

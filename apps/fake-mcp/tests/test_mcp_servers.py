@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -314,7 +315,9 @@ async def test_book_timeout_no_order_id_creates_booking(live: LiveServer) -> Non
             },
         ),
     )
-    slot = _data(slots)["slots"][0]
+    text = json.loads(slots.value.content[0].text)
+    assert "slots" not in text["data"]  # live: the text JSON only has the message
+    slot = slots.value.structured_content["slots"][0]
     deal = slot["deals"][0]
     args = {
         "restaurantId": "do-fx-bistro",

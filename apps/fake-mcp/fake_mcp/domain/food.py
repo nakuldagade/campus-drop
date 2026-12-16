@@ -33,53 +33,84 @@ def _in_stock(item: catalog.MenuItem, ctx: CallContext) -> bool:
     return item.in_stock and not (item.oos_candidate and ctx.has("item_out_of_stock"))
 
 
-def _groups(groups: tuple[catalog.VariantGroup, ...]) -> list[dict[str, Any]]:
-    return [
-        {
-            "group_id": g.group_id,
-            "name": g.name,
-            "required": g.required,
-            "variations": [
-                {"variation_id": v.variation_id, "name": v.name, "price": v.price}
-                for v in g.variations
-            ],
-        }
-        for g in groups
-    ]
+def _variations(item: catalog.MenuItem) -> list[dict[str, Any]]:
+    """Legacy flat `variations[]` as seen live: {name, id, groupId, price?, isVeg, default?,
+    inStock?}. `price` is additive and omitted for ₹0; `inStock` is 1 or absent."""
+    out = []
+    for group in (*item.variations, *item.variants_v2):
+        for var in group.variations:
+            row: dict[str, Any] = {
+                "name": var.name,
+                "id": var.variation_id,
+                "groupId": group.group_id,
+                "isVeg": item.is_veg,
+            }
+            if var.price:
+                row["price"] = var.price
+            if group.default == var.variation_id:
+                row["default"] = 1
+            if var.in_stock:
+                row["inStock"] = 1
+            out.append(row)
+    return out
+
+
+def _addon_groups(item: catalog.MenuItem) -> list[dict[str, Any]]:
+    groups: dict[str, dict[str, Any]] = {}
+    for addon in item.addons:
+        group = groups.setdefault(
+            addon.group_id,
+            {
+                "groupId": addon.group_id,
+                "groupName": "Extras",
+                "choices": [],
+                "maxAddons": 3,
+                "maxFreeAddons": 0,
+                "minAddons": item.min_addons,
+            },
+        )
+        group["choices"].append({"id": addon.choice_id, "name": addon.name, "price": addon.price})
+    return list(groups.values())
 
 
 def _item_view(item: catalog.MenuItem, ctx: CallContext) -> dict[str, Any]:
+    rest = next(r for r in catalog.RESTAURANTS if item in r.items)
     view: dict[str, Any] = {
-        "id": item.id,
+        "menu_item_id": item.id,
         "name": item.name,
         "price": item.price,
         "isVeg": item.is_veg,
-        "inStock": _in_stock(item, ctx),
-        "isCustomizable": bool(item.variations or item.variants_v2 or item.addons),
+        "rating": item.rating,
+        "totalRatings": "13",
+        "hasVariants": bool(item.variations or item.variants_v2),
+        "hasAddons": bool(item.addons),
+        "restaurant_id": rest.id,
+        "restaurant_name": rest.name,
     }
-    if item.variants_v2:
-        view["variantsV2"] = _groups(item.variants_v2)
-    elif item.variations:
-        view["variations"] = _groups(item.variations)
+    if _in_stock(item, ctx):
+        view["inStock"] = 1  # live: 1 or the key is absent
+    if view["hasVariants"]:
+        view["priceModel"] = "additive"
+        view["variations"] = _variations(item)
     if item.addons:
-        view["addons"] = [
-            {"group_id": a.group_id, "choice_id": a.choice_id, "name": a.name, "price": a.price}
-            for a in item.addons
-        ]
+        view["addons"] = _addon_groups(item)
     return view
 
 
 def _restaurant_view(rest: catalog.Restaurant, ctx: CallContext) -> dict[str, Any]:
+    """Live shape: no restaurant-level veg flag; costForTwo and totalRatings are display text."""
     return {
         "id": rest.id,
         "name": rest.name,
         "cuisines": list(rest.cuisines),
         "avgRating": rest.rating,
-        "sla": {"deliveryTime": rest.eta_min, "slaString": f"{rest.eta_min} mins"},
+        "totalRatings": "1.2K+",
+        "costForTwo": f"₹{rest.cost_for_two} for two",
+        "areaName": "Sample Nagar",
         "distanceKm": rest.distance_km,
+        "deliveryTimeMinutes": rest.eta_min,
+        "deliveryTimeRange": f"{rest.eta_min - 5}-{rest.eta_min + 5} MINS",
         "availabilityStatus": _availability(rest, ctx),
-        "isPureVeg": rest.pure_veg,
-        "costForTwo": rest.cost_for_two,
     }
 
 
@@ -116,6 +147,12 @@ def search_restaurants(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]
     nxt = offset + PAGE_SIZE_SEARCH
     return {
         "restaurants": [_restaurant_view(r, ctx) for r in page],
+        "dishes": [],
+        "total": len(matches),
+        "totalRestaurants": len(matches),
+        "totalDishes": 0,
+        "query": args["query"],
+        "hasMore": nxt < len(matches),
         "nextOffset": nxt if nxt < len(matches) else None,
         "availableFilters": [{"id": "filter-pure-veg", "label": "Pure veg"}],
         "sorts": [{"key": "sort-distance", "label": "Distance"}],
@@ -163,13 +200,19 @@ def search_menu(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
                 continue
             if veg_only and not item.is_veg:
                 continue
-            found.append(
-                {**_item_view(item, ctx), "restaurantId": rest.id, "restaurantName": rest.name}
-            )
+            found.append(_item_view(item, ctx))
     offset = int(args.get("offset", 0))
     page = found[offset : offset + PAGE_SIZE_SEARCH]
     nxt = offset + PAGE_SIZE_SEARCH
-    return {"items": page, "nextOffset": nxt if nxt < len(found) else None}
+    return {
+        "items": page,
+        "total": len(found),
+        "totalItems": len(found),
+        "query": args["query"],
+        "restaurantIdOfAddedItem": scope,
+        "hasMore": nxt < len(found),
+        "nextOffset": nxt if nxt < len(found) else None,
+    }
 
 
 # ---------------------------------------------------------------------------------- cart
@@ -298,8 +341,14 @@ def update_food_cart(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
             raise ToolFailureError(OOS_MESSAGE)
         chosen = {v.get("group_id") for v in [*line.variants, *line.variants_v2]}
         groups = item.variants_v2 or item.variations
-        if any(g.required and g.group_id not in chosen for g in groups):
-            raise ToolFailureError("Invalid cartItems: choose a variant for this item")
+        for group in groups:
+            if group.group_id in chosen:
+                continue
+            if group.default is None:
+                raise ToolFailureError("Invalid cartItems: choose a variant for this item")
+            line.variants.append({"group_id": group.group_id, "variation_id": group.default})
+        if len(line.addons) < item.min_addons:
+            raise ToolFailureError("Invalid cartItems: choose an addon for this item")
         lines.append(line)
     world = ctx.world
     if world.cart is None or world.cart.restaurant_id != rest.id:
@@ -363,6 +412,14 @@ def apply_food_coupon(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
 def get_payment_options(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     if ctx.server == "scenes" and args["cartKey"] not in ctx.world.event_carts:
         raise ToolFailureError("Invalid cartKey")
+    if ctx.server == "food" and (ctx.world.cart is None or not ctx.world.cart.lines):
+        # Live sample (no cart): no methods, not eligible for agentic payment.
+        return {
+            "allMethods": [],
+            "agenticPaymentEligible": False,
+            "paymentAmount": None,
+            "placeOrderToolName": "place_food_order",
+        }
     mobile = [dict(m) for m in catalog.UPI_MOBILE_METHODS]
     desktop = [dict(m) for m in catalog.UPI_DESKTOP_METHODS]
     cod = ctx.server == "food"
@@ -373,7 +430,14 @@ def get_payment_options(args: dict[str, Any], ctx: CallContext) -> dict[str, Any
             *([{"id": "Cash", "type": "COD"}] if cod else []),
         ]
     }
-    if not ctx.has("upi_unavailable"):
+    upi = not ctx.has("upi_unavailable")
+    out["agenticPaymentEligible"] = upi
+    out["placeOrderToolName"] = {
+        "food": "place_food_order",
+        "dineout": "book_table",
+        "scenes": "place_event_order",
+    }.get(ctx.server)
+    if upi:
         out["platforms"] = {"mobile": {"methods": mobile}, "desktop": {"methods": desktop}}
     if cod:
         out["cod"] = {"available": True, "paymentMethod": "Cash"}
@@ -547,30 +611,55 @@ def _track_view(order: Order, ctx: CallContext) -> dict[str, Any]:
 
 def track_food_order(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     if "orderId" in args:
-        return {"orders": [_track_view(_require_order(args["orderId"], ctx), ctx)]}
+        return {
+            "orders": [_track_view(_require_order(args["orderId"], ctx), ctx)],
+            "statusMessage": "Tracking information retrieved successfully",
+        }
     views = [_track_view(o, ctx) for o in ctx.world.orders.values() if o.server == "food"]
-    return {"orders": [v for v in views if v["orderStatus"] not in INACTIVE]}
+    return {
+        "orders": [v for v in views if v["orderStatus"] not in INACTIVE],
+        "statusMessage": "Tracking information retrieved successfully",
+    }
 
 
 def get_addresses(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
+    """Live shape: addresses, total, pagination, resolution{...}; no top-level defaultAddressId
+    when there are no addresses (scenario no_saved_address)."""
     page = int(args.get("page", 1))
     size = int(args.get("pageSize", 10))
-    rows = list(catalog.ADDRESSES)
+    rows = [] if ctx.has("no_saved_address") else list(catalog.ADDRESSES)
     start = (page - 1) * size
     chosen = args.get("explicitAddressId") or args.get("selectedAddressId")
-    total_pages = max(1, -(-len(rows) // size))
+    total_pages = max(1, -(-len(rows) // size)) if rows else 0
+    pagination = {
+        "page": page,
+        "pageSize": size,
+        "total": len(rows),
+        "totalPages": total_pages,
+        "hasMore": page < total_pages,
+    }
+    if not rows:
+        return {
+            "addresses": [],
+            "total": 0,
+            "pagination": pagination,
+            "resolution": {
+                "resolutionSource": "no_saved_address",
+                "needsUserClarification": True,
+                "candidateAddressIds": [],
+            },
+        }
+    ids = [a["id"] for a in rows]
+    explicit = chosen in ids
     return {
         "addresses": rows[start : start + size],
-        "defaultAddressId": chosen
-        if chosen in {a["id"] for a in rows}
-        else catalog.DEFAULT_ADDRESS_ID,
-        "resolutionSource": "EXPLICIT" if chosen else "DEFAULT",
-        "pagination": {
-            "page": page,
-            "pageSize": size,
-            "total": len(rows),
-            "totalPages": total_pages,
-            "hasMore": page < total_pages,
+        "total": len(rows),
+        "defaultAddressId": chosen if explicit else catalog.DEFAULT_ADDRESS_ID,
+        "pagination": pagination,
+        "resolution": {
+            "resolutionSource": "explicit" if explicit else "default",
+            "needsUserClarification": not explicit and len(rows) > 1,
+            "candidateAddressIds": [] if explicit else ids,
         },
     }
 
