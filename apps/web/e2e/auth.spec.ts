@@ -57,8 +57,8 @@ test.describe("public pages", () => {
   });
 
   test("Coming soon tabs keep the concept banner and navigation", async ({ page }) => {
-    await page.goto("/drop");
-    await expect(page.getByText("Coming in M1")).toBeVisible();
+    await page.goto("/copilot");
+    await expect(page.getByText("Coming in M2")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
     await expectNoSeriousA11y(page);
   });
