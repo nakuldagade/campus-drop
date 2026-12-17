@@ -10,83 +10,46 @@ added to the base price), and no addon group is mandatory (`minAddons > 0`).
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from asgiref.sync import sync_to_async
 from django.core.cache import cache
 
 from core.hashing import hash_user_id
 from drop.errors import MenuItemUnavailable
-from drop.gateway import FoodGateway
-from swiggy.tools import food
-from swiggy.tools.money import to_paise
+
+if TYPE_CHECKING:
+    from drop.gateway import FoodGateway
+    from swiggy.tools import food
 
 TTL_SECONDS = 600
 MAX_PAGES = 15
 Item = dict[str, Any]
 
 
-def _truthy(value: Any) -> bool:
-    return value is True or value == 1
-
-
-def _extra(model: Any, key: str) -> Any:
-    return (getattr(model, "model_extra", None) or {}).get(key)
-
-
-def _choices(item: food.MenuItem) -> dict[str, list[tuple[str, int, bool, bool]]]:
-    """group_id -> [(variation_id, additive price paise, is_default, in_stock)]."""
-    groups: dict[str, list[tuple[str, int, bool, bool]]] = {}
-    for entry in (*item.variations, *item.variants_v2):
-        if entry.variations:  # nested: a group holding variations
-            for v in entry.variations:
-                groups.setdefault(entry.group_id, []).append(
-                    (
-                        v.variation_id,
-                        v.price_paise or 0,
-                        _truthy(_extra(v, "default")),
-                        _truthy(_extra(v, "inStock")),
-                    )
-                )
-        else:  # flat (live legacy format): the entry is one variation carrying its groupId
-            raw_id = _extra(entry, "id")
-            if raw_id is None:
-                continue
-            raw_price = _extra(entry, "price")
-            price = to_paise(raw_price) if raw_price not in (None, "") else 0
-            groups.setdefault(entry.group_id, []).append(
-                (str(raw_id), price, _truthy(_extra(entry, "default")), _truthy(_extra(entry, "inStock")))
-            )
-    return groups
-
-
 def normalise_item(item: food.MenuItem) -> Item:
-    groups = _choices(item)
-    variants: list[dict[str, str]] = []
-    extra_price = 0
-    variants_ok = True
-    for group_id, choices in groups.items():
-        picked = next((c for c in choices if c[2] and c[3]), None)
-        if picked is None:
-            variants_ok = False
-            continue
-        variants.append({"group_id": group_id, "variation_id": picked[0]})
-        extra_price += picked[1]
-    mandatory_addons = any(
-        int(_extra(a, "minAddons") or 0) > 0 for a in item.addons
-    )
-    in_stock = item.in_stock is True
-    description = _extra(item, "description")
+    """Orderability and the default-variant price come from the wrapper (live finding 2)."""
+    orderable = item.orderable
+    description = (item.model_extra or {}).get("description")
     return {
         "id": item.id,
         "name": item.name,
         "description": description if isinstance(description, str) else None,
-        "price_paise": item.price_paise + (extra_price if variants_ok else 0),
+        "price_paise": item.default_price_paise,
         "is_veg": item.is_veg,
-        "in_stock": in_stock,
-        "customisable": bool(groups or item.addons or _extra(item, "hasVariants") or _extra(item, "hasAddons")),
-        "orderable": in_stock and variants_ok and not mandatory_addons,
-        "variants": variants if variants_ok else [],
+        "in_stock": item.in_stock,
+        "customisable": bool(
+            item.variations
+            or item.variants_v2
+            or item.addons
+            or item.has_variants
+            or item.has_addons
+        ),
+        "orderable": orderable,
+        "variants": [
+            {"group_id": group, "variation_id": variation}
+            for group, variation in (item.default_variants() or ())
+        ],
     }
 
 
@@ -126,7 +89,9 @@ def _store_items(host: object, restaurant_id: str, address_id: str, items: list[
     )
 
 
-def _read_page(host: object, restaurant_id: str, address_id: str, page: int) -> dict[str, Any] | None:
+def _read_page(
+    host: object, restaurant_id: str, address_id: str, page: int
+) -> dict[str, Any] | None:
     value = cache.get(_page_key(host, restaurant_id, address_id, page))
     return value if isinstance(value, dict) else None
 
@@ -186,7 +151,9 @@ async def search(
     return {"items": out, "next_offset": found.next_offset}
 
 
-def _read_items(host: object, restaurant_id: str, address_id: str, ids: list[str]) -> dict[str, Item]:
+def _read_items(
+    host: object, restaurant_id: str, address_id: str, ids: list[str]
+) -> dict[str, Item]:
     keys = {i: _item_key(host, restaurant_id, address_id, i) for i in ids}
     got = cache.get_many(list(keys.values()))
     return {i: got[k] for i, k in keys.items() if k in got}

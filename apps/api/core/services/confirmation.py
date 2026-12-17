@@ -27,7 +27,7 @@ PREFIX = "cdt1"
 Reason = Literal["invalid", "expired", "used", "superseded", "mismatch"]
 
 
-class ConfirmationInvalid(DomainError):
+class ConfirmationInvalid(DomainError):  # noqa: N818 - contract problem name
     slug = "confirmation-invalid"
     status = 409
     title = "Confirmation invalid"

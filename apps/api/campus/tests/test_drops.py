@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
+from typing import Any
 
 import pytest
 from freezegun import freeze_time
 
-from campus.models import BreakSlot, Campus, DropWindow, Section
+from campus.models import BreakSlot, DropWindow, Section
 from campus.services import drops
 from campus.services.drops import MergeRefused
 from core.testing import ApiClient
@@ -87,7 +88,7 @@ def test_merge_sets_latest_start_plus_five_and_moves_draft_rooms(world) -> None:
 
 
 def test_merge_refusals(world) -> None:
-    campus, point, a, *_ = world
+    campus, _, a, *_ = world
     w1, w2 = drops.ensure_windows(campus, MON)
     with freeze_time(utc(5, 45)), pytest.raises(MergeRefused, match="cut-off"):
         drops.merge_windows([w1, w2])
@@ -119,8 +120,15 @@ def test_summary_counts_and_batching_label(world) -> None:
     f.make_room(w, f.make_user(a))
     placed_host = f.make_user(a)
     GroupRoom.objects.create(
-        drop=w, host=placed_host, restaurant_id="r", restaurant_name="R", address_id="a",
-        invite_code="ABCDEF", status="PLACED", locked_at=utc(5, 0), cart_replace_ack_at=utc(5, 0),
+        drop=w,
+        host=placed_host,
+        restaurant_id="r",
+        restaurant_name="R",
+        address_id="a",
+        invite_code="ABCDEF",
+        status="PLACED",
+        locked_at=utc(5, 0),
+        cart_replace_ack_at=utc(5, 0),
     )
     s = drops.summary(w, utc(4, 0))
     assert (s["open_room_count"], s["placed_order_count"]) == (1, 1)
@@ -134,7 +142,7 @@ def login(user) -> ApiClient:
 
 
 def test_today_api(world) -> None:
-    campus, _, a, *_ = world
+    _, _, a, *_ = world
     user = f.make_user(a)
     with freeze_time(utc(4, 0)):
         res = login(user).get("/campus/today")
@@ -164,12 +172,24 @@ def test_drop_get_and_other_campus(world) -> None:
     user = f.make_user(a)
     host = f.make_user(a)
     GroupRoom.objects.create(
-        drop=w, host=host, restaurant_id="r", restaurant_name="Fixture Bistro", address_id="a",
-        invite_code="ABCDEF", status="PLACED", locked_at=utc(5, 0), cart_replace_ack_at=utc(5, 0),
+        drop=w,
+        host=host,
+        restaurant_id="r",
+        restaurant_name="Fixture Bistro",
+        address_id="a",
+        invite_code="ABCDEF",
+        status="PLACED",
+        locked_at=utc(5, 0),
+        cart_replace_ack_at=utc(5, 0),
     )
     GroupRoom.objects.create(
-        drop=w, host=f.make_user(a), restaurant_id="r", restaurant_name="Draft Place",
-        address_id="a", invite_code="ABCDEG", cart_replace_ack_at=utc(5, 0),
+        drop=w,
+        host=f.make_user(a),
+        restaurant_id="r",
+        restaurant_name="Draft Place",
+        address_id="a",
+        invite_code="ABCDEG",
+        cart_replace_ack_at=utc(5, 0),
     )
     res = login(user).get(f"/drops/{w.pk}")
     assert res.status_code == 200
@@ -193,17 +213,21 @@ def test_generate_drops_command(world) -> None:
     assert DropWindow.objects.filter(campus=campus, date=MON).count() == 2
 
 
-def test_admin_merge_action(world, admin_client=None) -> None:
+def test_admin_merge_action(world, monkeypatch: pytest.MonkeyPatch) -> None:
     from django.contrib.admin.sites import site
     from django.test import RequestFactory
 
-    campus, *_ = world
+    campus = world[0]
     w1, w2 = drops.ensure_windows(campus, MON)
-    model_admin = site._registry[DropWindow]
+    model_admin: Any = site._registry[DropWindow]
     messages_sent: list[str] = []
-    model_admin.message_user = lambda request, msg, level=None: messages_sent.append(str(msg))  # type: ignore[method-assign]
+
+    def record(request: object, msg: str, level: int | None = None) -> None:
+        messages_sent.append(str(msg))
+
+    monkeypatch.setattr(model_admin, "message_user", record)
     with freeze_time(utc(4, 0)):
-        model_admin.merge_selected(RequestFactory().post("/"), DropWindow.objects.filter(pk__in=[w1.pk, w2.pk]))
+        model_admin.merge_selected(
+            RequestFactory().post("/"), DropWindow.objects.filter(pk__in=[w1.pk, w2.pk])
+        )
     assert messages_sent and messages_sent[0].startswith("Merged")
-    assert Campus.objects.filter(pk=campus.pk).exists()
-    assert timedelta(0) == timedelta(0)

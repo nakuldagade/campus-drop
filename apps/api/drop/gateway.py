@@ -7,12 +7,15 @@ returns the wrapper's typed models, so no raw MCP payload leaves this module.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from swiggy.client import SwiggyMcp
 from swiggy.tools import ensure_tools, food
-from swiggy.tools.payments import PaymentHandles
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from swiggy.tools.payments import PaymentHandles
 
 PlaceMethod = Literal["Cash", "UPI"]
 
@@ -151,7 +154,8 @@ class SwiggyFoodGateway:
         return await food.track_food_order(self.mcp, order_id=order_id)
 
 
-GatewayFactory = Callable[[object], FoodGateway]
+if TYPE_CHECKING:
+    GatewayFactory = Callable[[object], FoodGateway]
 
 
 def _default_factory(user_id: object) -> FoodGateway:

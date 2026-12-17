@@ -62,7 +62,7 @@ def test_widened_redaction_and_exception_dropping(settings: object) -> None:
 
     from core.logging import drop_request_exceptions
 
-    out = redact_sensitive(
+    redacted = redact_sensitive(
         None,
         "info",
         {
@@ -77,6 +77,7 @@ def test_widened_redaction_and_exception_dropping(settings: object) -> None:
             "error_class": "E",
         },
     )
+    assert redacted == {"event": "x", "error_class": "E"}
     event = {"logger": "django.request", "exc_info": True, "exception": "boom"}
     with override_settings(DEBUG=False):
         assert drop_request_exceptions(None, "error", dict(event)) == {"logger": "django.request"}

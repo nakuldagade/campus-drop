@@ -19,17 +19,22 @@ P = "food_place"
 
 
 def binding(**over: object) -> dict[str, object]:
-    base = dict(
-        room_version=3, items_hash="h" * 64, to_pay_paise=45000, payment_method="COD",
-        coupon_code="", restaurant_id="r1", address_id="a1",
-    )
+    base = {
+        "room_version": 3,
+        "items_hash": "h" * 64,
+        "to_pay_paise": 45000,
+        "payment_method": "COD",
+        "coupon_code": "",
+        "restaurant_id": "r1",
+        "address_id": "a1",
+    }
     base.update(over)
-    return food_binding(**base)  # type: ignore[arg-type]
+    return food_binding(**base)
 
 
 @pytest.fixture
 def ctx(db: None):
-    campus, point = f.make_campus()
+    campus, _ = f.make_campus()
     user = f.make_user(f.make_section(campus))
     return user, uuid.uuid4()
 
@@ -53,16 +58,33 @@ def test_tamper_and_garbage(ctx) -> None:
     user, sub = ctx
     token, _ = conf.issue(P, sub, user, binding())
     head, payload, sig = token.split(".")
-    assert reason_of(lambda: conf.verify_and_consume(f"{head}.{payload}.{sig[:-2]}AA", P, sub, user, binding())) == "invalid"
-    assert reason_of(lambda: conf.verify_and_consume("nonsense", P, sub, user, binding())) == "invalid"
-    assert reason_of(lambda: conf.verify_and_consume(f"{head}.{payload}x.{sig}", P, sub, user, binding())) == "invalid"
+    assert (
+        reason_of(
+            lambda: conf.verify_and_consume(
+                f"{head}.{payload}.{sig[:-2]}AA", P, sub, user, binding()
+            )
+        )
+        == "invalid"
+    )
+    assert (
+        reason_of(lambda: conf.verify_and_consume("nonsense", P, sub, user, binding())) == "invalid"
+    )
+    assert (
+        reason_of(
+            lambda: conf.verify_and_consume(f"{head}.{payload}x.{sig}", P, sub, user, binding())
+        )
+        == "invalid"
+    )
 
 
 def test_expiry(ctx) -> None:
     user, sub = ctx
     token, exp = conf.issue(P, sub, user, binding())
     late = exp + timedelta(seconds=1)
-    assert reason_of(lambda: conf.verify_and_consume(token, P, sub, user, binding(), now=late)) == "expired"
+    assert (
+        reason_of(lambda: conf.verify_and_consume(token, P, sub, user, binding(), now=late))
+        == "expired"
+    )
     just = exp - timedelta(seconds=1)
     conf.verify_and_consume(token, P, sub, user, binding(), now=just)
 
@@ -71,22 +93,36 @@ def test_cross_subject_user_purpose(ctx) -> None:
     user, sub = ctx
     other = f.make_user(None)
     token, _ = conf.issue(P, sub, user, binding())
-    assert reason_of(lambda: conf.verify_and_consume(token, P, uuid.uuid4(), user, binding())) == "invalid"
+    assert (
+        reason_of(lambda: conf.verify_and_consume(token, P, uuid.uuid4(), user, binding()))
+        == "invalid"
+    )
     assert reason_of(lambda: conf.verify_and_consume(token, P, sub, other, binding())) == "invalid"
-    assert reason_of(lambda: conf.verify_and_consume(token, "dineout_book", sub, user, binding())) == "invalid"
+    assert (
+        reason_of(lambda: conf.verify_and_consume(token, "dineout_book", sub, user, binding()))
+        == "invalid"
+    )
 
 
 @pytest.mark.parametrize(
-    "field,value",
+    ("field", "value"),
     [
-        ("room_version", 4), ("items_hash", "x" * 64), ("to_pay_paise", 45001),
-        ("payment_method", "UPI"), ("coupon_code", "SAVE"), ("restaurant_id", "r2"), ("address_id", "a2"),
+        ("room_version", 4),
+        ("items_hash", "x" * 64),
+        ("to_pay_paise", 45001),
+        ("payment_method", "UPI"),
+        ("coupon_code", "SAVE"),
+        ("restaurant_id", "r2"),
+        ("address_id", "a2"),
     ],
 )
 def test_binding_mismatch_each_field(ctx, field: str, value: object) -> None:
     user, sub = ctx
     token, _ = conf.issue(P, sub, user, binding())
-    assert reason_of(lambda: conf.verify_and_consume(token, P, sub, user, binding(**{field: value}))) == "mismatch"
+    assert (
+        reason_of(lambda: conf.verify_and_consume(token, P, sub, user, binding(**{field: value})))
+        == "mismatch"
+    )
     # A failed attempt does not burn the token.
     conf.verify_and_consume(token, P, sub, user, binding())
 
@@ -95,9 +131,13 @@ def test_supersession(ctx) -> None:
     user, sub = ctx
     first, _ = conf.issue(P, sub, user, binding())
     second, _ = conf.issue(P, sub, user, binding(payment_method="UPI"))
-    assert reason_of(lambda: conf.verify_and_consume(first, P, sub, user, binding())) == "superseded"
+    assert (
+        reason_of(lambda: conf.verify_and_consume(first, P, sub, user, binding())) == "superseded"
+    )
     conf.verify_and_consume(second, P, sub, user, binding(payment_method="UPI"))
-    assert ConfirmationToken.objects.filter(subject_id=sub, superseded_at__isnull=False).count() == 1
+    assert (
+        ConfirmationToken.objects.filter(subject_id=sub, superseded_at__isnull=False).count() == 1
+    )
 
 
 def test_token_not_stored(ctx) -> None:
@@ -110,7 +150,15 @@ def test_token_not_stored(ctx) -> None:
 @settings(max_examples=60, deadline=None)
 @given(
     field=st.sampled_from(
-        ["room_version", "items_hash", "to_pay_paise", "payment_method", "coupon_code", "restaurant_id", "address_id"]
+        [
+            "room_version",
+            "items_hash",
+            "to_pay_paise",
+            "payment_method",
+            "coupon_code",
+            "restaurant_id",
+            "address_id",
+        ]
     ),
     n=st.integers(1, 10**6),
 )

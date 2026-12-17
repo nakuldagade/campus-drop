@@ -5,9 +5,10 @@ The phase is computed from the clock, never stored. No HTTP code, no Swiggy call
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import contextlib
+import itertools
 from datetime import date, datetime, time, timedelta
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -16,6 +17,10 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from campus.models import BreakSlot, Campus, DropStatus, DropWindow, PickupPoint, Section
+from drop.models import GroupRoom
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 DropPhase = Literal["open", "locked", "delivering", "closed", "cancelled"]
 DELIVERING_MINUTES = 60
@@ -116,10 +121,8 @@ def _auto_merge(campus: Campus, day: date) -> None:
 
     def flush() -> None:
         if len(cluster) > 1:
-            try:
+            with contextlib.suppress(MergeRefused):
                 merge_windows(cluster)
-            except MergeRefused:
-                pass
 
     last: datetime | None = None
     for window in windows:
@@ -139,8 +142,6 @@ def merge_windows(windows: Iterable[DropWindow], now: datetime | None = None) ->
     target.delivery_target = latest break_start + 5 min; the others get merged_into = target.
     Refused when windows differ in campus, pickup point or date, are not neighbours within 30
     minutes, are cancelled or already merged, are past cut-off, or any room is past DRAFT."""
-    from drop.models import GroupRoom
-
     now = now or timezone.now()
     ids = [w.pk for w in windows]
     locked = list(DropWindow.objects.select_for_update().filter(pk__in=ids).order_by("break_start"))
@@ -158,7 +159,7 @@ def merge_windows(windows: Iterable[DropWindow], now: datetime | None = None) ->
             raise MergeRefused("A window is already merged or cancelled.")
         if now >= w.cutoff_at:
             raise MergeRefused("A window is past its cut-off.")
-    for earlier, later in zip(locked, locked[1:], strict=False):
+    for earlier, later in itertools.pairwise(locked):
         gap = datetime.combine(first.date, later.break_start) - datetime.combine(
             first.date, earlier.break_start
         )
@@ -206,12 +207,10 @@ def my_drop(user_section: Section | None, day: date) -> DropWindow | None:
 
 def summaries(windows: Iterable[DropWindow], now: datetime | None = None) -> list[dict[str, Any]]:
     """DropSummary dicts (contract section 3), with pooling counts in two queries."""
-    from drop.models import GroupRoom
-
     windows = list(windows)
     now = now or timezone.now()
-    counts = {
-        row["drop_id"]: row
+    counts: dict[Any, dict[str, Any]] = {
+        row["drop_id"]: dict(row)
         for row in GroupRoom.objects.filter(drop__in=windows)
         .values("drop_id")
         .annotate(

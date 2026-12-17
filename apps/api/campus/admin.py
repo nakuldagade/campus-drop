@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.contrib import admin, messages
-from django.http import HttpRequest
 
 from campus.models import BreakSlot, Campus, DropWindow, Gate, PickupPoint, Section
 from campus.services.drops import MergeRefused, merge_windows
+
+if TYPE_CHECKING:
+    from django.http import HttpRequest
 
 
 class GateInline(admin.TabularInline):  # type: ignore[type-arg]
@@ -53,7 +55,15 @@ class BreakSlotAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 @admin.register(DropWindow)
 class DropWindowAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("campus", "date", "break_start", "delivery_target", "cutoff_at", "status", "merged_into")
+    list_display = (
+        "campus",
+        "date",
+        "break_start",
+        "delivery_target",
+        "cutoff_at",
+        "status",
+        "merged_into",
+    )
     list_filter = ("campus", "date", "status")
     actions = ["merge_selected"]
 

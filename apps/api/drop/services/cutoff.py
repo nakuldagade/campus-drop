@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import contextlib
+from typing import TYPE_CHECKING
 
 from django.utils import timezone
 
 from drop.errors import RoomStateConflict
 from drop.models import GroupRoom, RoomStatus
 from drop.services import state
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 def is_due(room: GroupRoom, now: datetime | None = None) -> bool:
@@ -20,12 +24,10 @@ def lock_if_due(room: GroupRoom, now: datetime | None = None) -> GroupRoom:
     """Return the room, locked first if it is due. A concurrent change is not an error."""
     if not is_due(room, now):
         return room
-    try:
+    with contextlib.suppress(RoomStateConflict):
         state.transition(
             room.pk, to=RoomStatus.LOCKED, expected_from={RoomStatus.DRAFT}, actor="system"
         )
-    except RoomStateConflict:
-        pass
     return GroupRoom.objects.select_related(*LOAD).get(pk=room.pk)
 
 

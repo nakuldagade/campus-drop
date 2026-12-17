@@ -6,9 +6,9 @@ short sync helpers for the transactions (ADR 0010).
 
 from __future__ import annotations
 
+import contextlib
 import secrets
-import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from asgiref.sync import sync_to_async
@@ -37,10 +37,14 @@ from drop.errors import (
 )
 from drop.gateway import FoodGateway, get_gateway
 from drop.models import CartLine, GroupRoom, RoomMember, RoomStatus
-from drop.schemas import LineIn
 from drop.services import menu_cache, state, views
 from drop.services.money import CAP_PAISE
-from swiggy.errors import SwiggyError, SwiggyNotConnected, SwiggyReauthRequired
+from swiggy.errors import SwiggyNotConnected, SwiggyReauthRequired
+
+if TYPE_CHECKING:
+    import uuid
+
+    from drop.schemas import LineIn
 
 logger = structlog.get_logger(__name__)
 
@@ -76,7 +80,9 @@ def _precheck_create(
     if window.campus_id != user.section.campus_id or phase != "open":  # type: ignore[union-attr]
         raise DropNotOpen(extra={"phase": phase})
     mine = (
-        GroupRoom.objects.filter(host=user, drop=window).exclude(status=RoomStatus.CANCELLED).first()
+        GroupRoom.objects.filter(host=user, drop=window)
+        .exclude(status=RoomStatus.CANCELLED)
+        .first()
     )
     if mine is not None:
         raise AlreadyHostingInDrop(extra={"room_code": mine.invite_code})
@@ -189,7 +195,9 @@ async def create_room(
     window, source = await sync_to_async(_precheck_create)(user, drop_id, split_from_code)
     gateway = get_gateway(user.pk)
     await _verify_address(gateway, address_id)
-    page = await menu_cache.get_menu_page(gateway, user.pk, restaurant_id, address_id, 1, refresh=True)
+    page = await menu_cache.get_menu_page(
+        gateway, user.pk, restaurant_id, address_id, 1, refresh=True
+    )
     restaurant = page["restaurant"]
     if not restaurant["is_open"]:
         raise RestaurantNotOpen()
@@ -251,10 +259,8 @@ def join_room(user: User, code: str) -> dict[str, Any]:
     def add(r: GroupRoom) -> None:
         RoomMember.objects.get_or_create(room=r, user=user)
 
-    try:
+    with contextlib.suppress(IntegrityError):
         state.mutate_room(room.pk, expected_from={RoomStatus.DRAFT}, mutate=add)
-    except IntegrityError:
-        pass
     return views.room_state(views.load_room(user, code, lazy_lock=False), user)
 
 
@@ -283,9 +289,7 @@ def _plan_lines(
             raise HostOnly("The room is locked. Only the host can reduce items.")
     else:
         raise RoomStateConflict(extra={"current_status": room.status, "version": room.version})
-    existing = {
-        line.menu_item_id for line in CartLine.objects.filter(member=target, room=room)
-    }
+    existing = {line.menu_item_id for line in CartLine.objects.filter(member=target, room=room)}
     return {
         "room": room,
         "target": target,
@@ -320,7 +324,12 @@ def _apply_lines(
                     extra={"current_status": locked.status, "version": locked.version},
                 )
             if old is not None:
-                price, name, veg, variants = old.unit_price_paise, old.name, old.is_veg, old.variants
+                price, name, veg, variants = (
+                    old.unit_price_paise,
+                    old.name,
+                    old.is_veg,
+                    old.variants,
+                )
             else:
                 item = resolved[line.menu_item_id]
                 price, name, veg, variants = (
@@ -378,7 +387,11 @@ async def put_lines(
     if plan["new_ids"]:
         try:
             resolved = await menu_cache.resolve_items(
-                host_gateway(room), room.host_id, room.restaurant_id, room.address_id, plan["new_ids"]
+                host_gateway(room),
+                room.host_id,
+                room.restaurant_id,
+                room.address_id,
+                plan["new_ids"],
             )
         except (SwiggyNotConnected, SwiggyReauthRequired):
             raise SwiggyReauthRequired(HOST_RECONNECT) from None
@@ -447,7 +460,7 @@ async def flush_best_effort(room: GroupRoom, event: str) -> None:
     error_class = ""
     try:
         await host_gateway(room).flush()
-    except (SwiggyError, Exception) as exc:  # noqa: BLE001
+    except Exception as exc:  # best effort: audited, never surfaced
         status, error_class = AuditStatus.ERROR, type(exc).__name__
     await sync_to_async(audit.record)(
         event,
@@ -457,5 +470,3 @@ async def flush_best_effort(room: GroupRoom, event: str) -> None:
         tool="flush_food_cart",
         error_class=error_class,
     )
-
-

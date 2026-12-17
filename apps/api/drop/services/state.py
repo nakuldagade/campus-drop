@@ -9,17 +9,24 @@ Upstream (Swiggy) calls never run inside these transactions.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from django.db import transaction
 from django.utils import timezone
 
+from core.models import ConfirmationPurpose, ConfirmationToken
 from drop.errors import RoomStateConflict
 from drop.models import GroupRoom, RoomActor, RoomStatus, RoomStatusEvent
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection
+    from uuid import UUID
+
+    from core.errors import DomainError
+
+    Mutate = Callable[[GroupRoom], None]
+
 S = RoomStatus
-Mutate = Callable[[GroupRoom], None]
 
 ALLOWED: Final[dict[str, frozenset[str]]] = {
     S.DRAFT: frozenset({S.LOCKED, S.CANCELLED}),
@@ -51,13 +58,11 @@ def is_allowed(source: str, target: str) -> bool:
     return target in ALLOWED.get(source, frozenset())
 
 
-def _conflict(room: GroupRoom, detail: str | None = None) -> RoomStateConflict:
+def _conflict(room: GroupRoom, detail: str | None = None) -> DomainError:
     return RoomStateConflict(detail, extra={"current_status": room.status, "version": room.version})
 
 
 def _supersede_tokens(room: GroupRoom) -> None:
-    from core.models import ConfirmationPurpose, ConfirmationToken
-
     ConfirmationToken.objects.filter(
         purpose=ConfirmationPurpose.FOOD_PLACE,
         subject_id=room.pk,
@@ -67,7 +72,7 @@ def _supersede_tokens(room: GroupRoom) -> None:
 
 
 def transition(
-    room_id: object,
+    room_id: UUID,
     *,
     to: str,
     expected_from: Collection[str],
@@ -102,7 +107,7 @@ def transition(
         return room
 
 
-def mutate_room(room_id: object, *, expected_from: Collection[str], mutate: Mutate) -> GroupRoom:
+def mutate_room(room_id: UUID, *, expected_from: Collection[str], mutate: Mutate) -> GroupRoom:
     """Change room fields without changing status (lines, re-confirmation): lock, check, bump
     `version`."""
     with transaction.atomic():

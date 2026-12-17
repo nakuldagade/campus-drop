@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.db.models import Count
-
 from django.utils import timezone
 
 from campus.services import drops
 from core.errors import NotFound
-from core.models import User
 from drop.errors import NotRoomMember, ProfileIncomplete
 from drop.models import CartLine, GroupRoom, Order, RoomMember, RoomStatus
 from drop.services import cutoff
 from drop.services.money import cap_ratio_bp, cap_state
+
+if TYPE_CHECKING:
+    from core.models import User
 
 CART_REPLACE_NOTICE = "Syncing replaces everything in your Swiggy cart."
 DELETED_USER = "Deleted user"
@@ -33,9 +34,11 @@ def normalise_code(code: str) -> str:
 def load_room(user: User, code: str, *, lazy_lock: bool = True) -> GroupRoom:
     """The room for an invite code, 404 unless on the caller's campus. Lazy cut-off lock runs."""
     room = (
-        GroupRoom.objects.select_related(*cutoff.LOAD).filter(invite_code=normalise_code(code)).first()
+        GroupRoom.objects.select_related(*cutoff.LOAD)
+        .filter(invite_code=normalise_code(code))
+        .first()
     )
-    campus_id = user.section.campus_id if user.section_id else None
+    campus_id = user.section.campus_id if user.section else None
     if room is None or campus_id is None or room.drop.campus_id != campus_id:
         raise NotFound()
     return cutoff.lock_if_due(room) if lazy_lock else room
@@ -76,7 +79,9 @@ def synced_cart_out(room: GroupRoom) -> dict[str, Any] | None:
 
 def items_total(room: GroupRoom) -> int:
     total = 0
-    for price, qty in CartLine.objects.filter(room=room).values_list("unit_price_paise", "quantity"):
+    for price, qty in CartLine.objects.filter(room=room).values_list(
+        "unit_price_paise", "quantity"
+    ):
         total += price * qty
     return total
 
@@ -182,6 +187,7 @@ def rooms_mine(user: User, now: datetime | None = None) -> list[dict[str, Any]]:
     orders = dict(
         Order.objects.filter(room__in=rooms, is_current=True).values_list("room_id", "id")
     )
+    targets: dict[str, datetime] = {r.invite_code: r.drop.delivery_target for r in rooms}
     out = [
         {
             "code": r.invite_code,
@@ -194,7 +200,5 @@ def rooms_mine(user: User, now: datetime | None = None) -> list[dict[str, Any]]:
         }
         for r in rooms
     ]
-    out.sort(key=lambda o: o["drop"]["delivery_target"])
+    out.sort(key=lambda o: targets[str(o["code"])])
     return out
-
-

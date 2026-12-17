@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-import datetime as dt
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.utils import timezone
 
 from campus.models import BreakSlot, DropWindow
 from campus.services import drops
-from core.models import User
 from core.services.profile import section_summary
+from drop.models import GroupRoom
+
+if TYPE_CHECKING:
+    import datetime as dt
+
+    from core.models import User
 
 MANIFEST_STATUSES = (
     "PLACING",
@@ -69,8 +73,6 @@ def today_view(user: User, debug_date: dt.date | None = None) -> dict[str, Any]:
 
 def drop_detail(user: User, drop_id: Any) -> dict[str, Any] | None:
     """DropSummary plus the labelled pooling manifest. None for unknown ids or other campuses."""
-    from drop.models import GroupRoom
-
     if user.section is None:
         return None
     window = (
