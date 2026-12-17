@@ -1,0 +1,24 @@
+{
+  "name": "campus-drop",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Campus Drop by INNOVENTORS monorepo",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=12"
+  },
+  "scripts": {
+    "dev": "pnpm -C apps/web dev",
+    "build": "pnpm -r --filter ./apps/web build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test --run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "generate:client": "pnpm -C packages/api-client generate"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

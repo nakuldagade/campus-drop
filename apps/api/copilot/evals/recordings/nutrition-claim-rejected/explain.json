@@ -1,0 +1,24 @@
+{
+  "gemini": {
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"text\": \"Each meal packs about 25g protein and only 450 kcal.\"}"
+              }
+            ]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 180,
+        "candidatesTokenCount": 40
+      }
+    }
+  }
+}

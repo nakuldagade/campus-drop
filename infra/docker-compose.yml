@@ -1,0 +1,81 @@
+# Local dev and e2e. No database service: dev uses Supabase (ADR 0003) via the root env file.
+# Run: docker compose -f infra/docker-compose.yml up --build
+name: campus-drop
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    env_file: ../.env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      MCP_MODE: fake
+      SWIGGY_MCP_BASE: http://fake-mcp:8765
+      ALLOWED_HOSTS: localhost,127.0.0.1,api
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      fake-mcp:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; r=urllib.request.Request('http://127.0.0.1:8000/api/v1/healthz', headers={'X-Forwarded-Proto':'https'}); sys.exit(0 if urllib.request.urlopen(r, timeout=2).status==200 else 1)"
+      interval: 15s
+      timeout: 3s
+      start_period: 20s
+      retries: 3
+
+  fake-mcp:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.fake-mcp
+    environment:
+      # The browser follows the fake OAuth redirect, so it must be a host-reachable URL.
+      FAKE_PUBLIC_BASE_URL: http://localhost:8765
+    ports: ["127.0.0.1:8765:8765"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2).status==200 else 1)"
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    environment:
+      API_ORIGIN: http://localhost:8000 # CSP connect-src; must match the browser-visible API origin
+    ports: ["127.0.0.1:5173:5173"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/"]
+      interval: 15s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+  # Optional retention job (docs/runbook.md): docker compose -f infra/docker-compose.yml --profile ops up purge
+  # Not started by a plain `up`. Production uses the host scheduler instead (Render/Railway cron, Fly machine schedule).
+  purge:
+    profiles: ["ops"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    env_file: ../.env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      MCP_MODE: fake
+    entrypoint: ["sh", "-c", "while true; do python manage.py purge_expired; sleep 86400; done"]
+    healthcheck:
+      disable: true

@@ -1,0 +1,527 @@
+{
+  "_provenance": "mixed: per-tool _provenance; live tools/list via /mcp, transcribed 2026-12-16 for the tools in docs/swiggy-live-tools-2026-12-16.md, the rest PROVISIONAL",
+  "_source": "docs/swiggy-live-tools-2026-12-16.md (live); public reference pages (provisional)",
+  "_notes": {
+    "_all": "Tools with _provenance 'live ...' carry the live inputSchema. get_saved_locations, get_event_cart, get_event_venue_info and report_error are not in the live transcription and stay PROVISIONAL.",
+    "place_event_order": "FREE requires the echo fields in practice; the schema marks only cartKey and paymentMethod required."
+  },
+  "tools": [
+    {
+      "name": "check_payment_status",
+      "description": "Check one payment-status iteration for an in-flight UPI payment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paasId": {
+            "type": "string",
+            "description": "Payment transaction id from the place-order response."
+          },
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from the place-order response (Food: echo)."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "finalize": {
+            "type": "boolean",
+            "description": "Internal; not used by this app."
+          }
+        },
+        "required": [
+          "paasId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "confirm_order",
+      "description": "Complete an order after payment succeeds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID returned by the place-order tool."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "paasId": {
+            "type": "string",
+            "description": "Instamart/Dineout: payment transaction id from the place-order tool."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "create_event_cart",
+      "description": "Create a cart for a specific event show and ticket.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "venueId": {
+            "type": "string",
+            "description": "Venue ID."
+          },
+          "showId": {
+            "type": "number",
+            "description": "Show ID from list_event_shows."
+          },
+          "ticketId": {
+            "type": "string",
+            "description": "Ticket ID from list_event_shows."
+          },
+          "showTime": {
+            "type": "number",
+            "description": "show_time_unix, passed through unchanged."
+          },
+          "guestCount": {
+            "type": "number",
+            "description": "Number of tickets.",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          }
+        },
+        "required": [
+          "venueId",
+          "showId",
+          "ticketId",
+          "showTime",
+          "guestCount",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "discover_events",
+      "description": "Discover events near a location.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Saved address ID."
+          }
+        }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_event_booking_status",
+      "description": "Check the status of an event ticket booking after payment is confirmed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from the booking."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_event_cart",
+      "description": "Scenes: compatibility lookup for an existing event cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cartKey": {
+            "type": "string",
+            "description": "Cart key returned by create_event_cart."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "User latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "User longitude."
+          }
+        },
+        "required": [
+          "cartKey",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "get_event_details",
+      "description": "Return full details for an event, including venue, date/time and starting price.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Scenes event ID."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Saved address ID."
+          }
+        },
+        "required": [
+          "eventId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_event_venue_info",
+      "description": "Return lightweight venue and event metadata (no show schedules or ticket types).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Scenes event ID."
+          },
+          "venueId": {
+            "type": "string",
+            "description": "One venue; omit for all venues."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Saved address ID from get_saved_locations."
+          },
+          "dateSummaryStartTime": {
+            "type": "string",
+            "description": "Start of the date summary window (ISO-8601); default now."
+          },
+          "dateSummaryEndTime": {
+            "type": "string",
+            "description": "End of the date summary window (ISO-8601); default now + 30 days."
+          },
+          "showStartTime": {
+            "type": "string",
+            "description": "Start of the show window (ISO-8601); default now."
+          },
+          "showEndTime": {
+            "type": "string",
+            "description": "End of the show window (ISO-8601); default now + 5 days."
+          }
+        },
+        "required": [
+          "eventId"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "get_events_collection",
+      "description": "Get events filtered by a collection, genre or category.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "collectionIdentifier": {
+            "type": "string",
+            "description": "Collection/genre ID from discover_events chips."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Saved address ID."
+          }
+        },
+        "required": [
+          "collectionIdentifier"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_payment_options",
+      "description": "Fetch the live payment methods currently available for the cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cartKey": {
+            "type": "string",
+            "description": "Scenes: cartKey from create_event_cart."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food only."
+          }
+        },
+        "required": [
+          "cartKey"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_saved_locations",
+      "description": "List the user's saved locations, ranked for selection.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          }
+        }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "list_event_shows",
+      "description": "List show times, seat availability and ticket prices for an event, grouped by date.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Scenes event ID."
+          },
+          "venueId": {
+            "type": "string",
+            "description": "Venue ID from get_event_details."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Saved address ID."
+          },
+          "dateSummaryStartTime": {
+            "type": "string",
+            "description": "Start of the date summary window (ISO-8601)."
+          },
+          "dateSummaryEndTime": {
+            "type": "string",
+            "description": "End of the date summary window (ISO-8601), at most 30 days."
+          },
+          "showStartTime": {
+            "type": "string",
+            "description": "Start of the show window (ISO-8601)."
+          },
+          "showEndTime": {
+            "type": "string",
+            "description": "End of the show window (ISO-8601), at most 5 days."
+          }
+        },
+        "required": [
+          "eventId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "place_event_order",
+      "description": "Place an event-ticket order after the user confirms the cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cartKey": {
+            "type": "string",
+            "description": "Cart key from create_event_cart."
+          },
+          "paymentMethod": {
+            "type": "string",
+            "description": "UPI for paid carts; FREE for free carts.",
+            "enum": [
+              "UPI",
+              "FREE"
+            ]
+          },
+          "intentApp": {
+            "type": "string",
+            "description": "UPI: app id from get_payment_options."
+          },
+          "generateUPIQR": {
+            "type": "boolean",
+            "description": "UPI: desktop scan-QR flow."
+          },
+          "venueId": {
+            "type": "string",
+            "description": "FREE: echo."
+          },
+          "showId": {
+            "type": "number",
+            "description": "FREE: echo."
+          },
+          "ticketId": {
+            "type": "string",
+            "description": "FREE: echo."
+          },
+          "showTime": {
+            "type": "number",
+            "description": "FREE: echo show_time_unix."
+          },
+          "guestCount": {
+            "type": "number",
+            "description": "FREE: echo."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "FREE: echo."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "FREE: echo."
+          }
+        },
+        "required": [
+          "cartKey",
+          "paymentMethod"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "report_error",
+      "description": "Generate an error report for the Swiggy MCP team (pre-filled mailto link and summary).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Name of the tool that errored."
+          },
+          "domain": {
+            "type": "string",
+            "description": "MCP server where the error occurred; auto-detected when omitted."
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Error message the user saw."
+          },
+          "flowDescription": {
+            "type": "string",
+            "description": "Brief description of what the user was doing."
+          },
+          "toolContext": {
+            "type": "object",
+            "description": "Key-value identifiers from the failed call (orderId, cartId, ...)."
+          },
+          "userNotes": {
+            "type": "string",
+            "description": "Additional notes from the user."
+          }
+        },
+        "required": [
+          "tool",
+          "errorMessage"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "search_events",
+      "description": "Auto-suggest search for an artist or show name (at most four suggestions).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A named artist or show."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Saved address ID."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    }
+  ]
+}

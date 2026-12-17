@@ -1,0 +1,728 @@
+{
+  "_provenance": "mixed: per-tool _provenance; live tools/list via /mcp, transcribed 2026-12-16 for the tools in docs/swiggy-live-tools-2026-12-16.md, the rest PROVISIONAL",
+  "_source": "docs/swiggy-live-tools-2026-12-16.md (live); public reference pages (provisional)",
+  "_notes": {
+    "_all": "Tools with _provenance 'live ...' carry the live inputSchema from docs/swiggy-live-tools-2026-12-16.md. Others stay PROVISIONAL from the public reference (widget-only or unused: get_food_delivery_status, report_error, create_address, delete_address).",
+    "update_food_cart": "variants[] item keys are listed without required markers on the live page; variantsV2 and addons mark group_id/variation_id and choice_id/group_id as required.",
+    "confirm_order": "Live lists orderId, addressId, cartId, lat/lng (Food) and paasId (IM/Dineout); transactionId is not listed and was dropped.",
+    "check_payment_status": "finalize exists on live; we never send it."
+  },
+  "tools": [
+    {
+      "name": "apply_food_coupon",
+      "description": "Apply a coupon code or discount to a food delivery order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "couponCode": {
+            "type": "string",
+            "description": "Coupon code to apply."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Delivery address ID."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Optional cart ID."
+          }
+        },
+        "required": [
+          "couponCode",
+          "addressId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "check_payment_status",
+      "description": "Check one payment-status iteration for an in-flight UPI payment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paasId": {
+            "type": "string",
+            "description": "Payment transaction id from the place-order response."
+          },
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from the place-order response (Food: echo)."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "finalize": {
+            "type": "boolean",
+            "description": "Internal; not used by this app."
+          }
+        },
+        "required": [
+          "paasId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "confirm_order",
+      "description": "Complete an order after payment succeeds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID returned by the place-order tool."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "paasId": {
+            "type": "string",
+            "description": "Instamart/Dineout: payment transaction id from the place-order tool."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "create_address",
+      "description": "Create a new delivery address for the authenticated user.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fullAddress": {
+            "type": "string",
+            "description": "Complete address as provided by the user."
+          },
+          "addressLine": {
+            "type": "string",
+            "description": "Main street, building, or house number."
+          },
+          "addressLine2": {
+            "type": "string",
+            "description": "Apartment, floor, wing or extra details; empty string if none."
+          },
+          "locality": {
+            "type": "string",
+            "description": "Area, neighbourhood, or locality."
+          },
+          "city": {
+            "type": "string",
+            "description": "City name."
+          },
+          "postalCode": {
+            "type": "string",
+            "description": "Postal code."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Auto-resolved from the address if omitted."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Auto-resolved from the address if omitted."
+          },
+          "addressCategory": {
+            "type": "string",
+            "description": "Type of address.",
+            "enum": [
+              "HOME",
+              "WORK",
+              "OFFICE",
+              "FRIENDS_AND_FAMILY",
+              "OTHER"
+            ]
+          },
+          "addressTag": {
+            "type": "string",
+            "description": "Friendly label."
+          },
+          "userName": {
+            "type": "string",
+            "description": "Account holder name."
+          },
+          "userPhone": {
+            "type": "string",
+            "description": "Account holder mobile number, 10 digits.",
+            "pattern": "^[0-9]{10}$"
+          },
+          "receiverName": {
+            "type": "string",
+            "description": "Receiver name when delivering to someone else."
+          },
+          "receiverPhone": {
+            "type": "string",
+            "description": "Receiver mobile number, 10 digits.",
+            "pattern": "^[0-9]{10}$"
+          }
+        },
+        "required": [
+          "fullAddress",
+          "addressLine",
+          "addressLine2",
+          "city",
+          "postalCode",
+          "addressCategory",
+          "userName",
+          "userPhone"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "delete_address",
+      "description": "Delete a saved delivery address for the authenticated user.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "ID of the address to delete, from get_addresses."
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "fetch_food_coupons",
+      "description": "Get available coupons and offers for a food delivery order (COD-compatible only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID for the cart."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Delivery address ID."
+          },
+          "couponCode": {
+            "type": "string",
+            "description": "Optional coupon code to check applicability."
+          }
+        },
+        "required": [
+          "restaurantId",
+          "addressId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "flush_food_cart",
+      "description": "Clear or empty the food delivery cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_addresses",
+      "description": "List the user's saved delivery addresses, one page at a time, with a resolved default.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "description": "Page number, 1-based.",
+            "minimum": 1,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "Addresses per page.",
+            "maximum": 10,
+            "default": 10
+          },
+          "explicitAddressId": {
+            "type": "string",
+            "description": "Saved address ID requested in the current turn."
+          },
+          "selectedAddressId": {
+            "type": "string",
+            "description": "Saved address ID selected earlier, for continuity."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Location hint; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Location hint; pass together with latitude."
+          }
+        }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_food_cart",
+      "description": "Get the current food delivery cart with all items.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Address ID for accurate delivery charges."
+          },
+          "restaurantName": {
+            "type": "string",
+            "description": "Restaurant name from search results, for display."
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_food_delivery_status",
+      "description": "Get the latest delivery ETA and terminal delivery state for a Food order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "get_food_order_details",
+      "description": "Get detailed information about a specific food delivery order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from get_food_orders."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_food_orders",
+      "description": "Fetch the user's recent Swiggy Food orders, active and delivered, newest first.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Resolves request coordinates only; orders span all addresses."
+          },
+          "activeOnly": {
+            "type": "boolean",
+            "description": "Return only active orders.",
+            "default": false
+          },
+          "orderCount": {
+            "type": "number",
+            "description": "Number of orders, newest first.",
+            "default": 5,
+            "maximum": 15
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_payment_options",
+      "description": "Fetch the live payment methods currently available for the cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Food: same addressId used for get_food_cart (recommended)."
+          },
+          "cartAmount": {
+            "type": "number",
+            "description": "Deprecated.",
+            "deprecated": true
+          }
+        }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_restaurant_menu",
+      "description": "Browse a restaurant's menu as a compact, paginated list of categories and dishes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID from search_restaurants."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Address ID from get_addresses."
+          },
+          "page": {
+            "type": "number",
+            "description": "Category page, 1-based.",
+            "minimum": 1,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "description": "Categories per page.",
+            "minimum": 1,
+            "maximum": 8,
+            "default": 5
+          }
+        },
+        "required": [
+          "restaurantId",
+          "addressId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "place_food_order",
+      "description": "Place a Swiggy Food delivery order and confirm order placement.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Saved delivery address ID."
+          },
+          "paymentMethod": {
+            "type": "string",
+            "description": "Cash or UPI; explicit for UPI-eligible users.",
+            "enum": [
+              "Cash",
+              "UPI"
+            ]
+          },
+          "intentApp": {
+            "type": "string",
+            "description": "Echo platforms.mobile.methods[].id byte-for-byte."
+          },
+          "generateUPIQR": {
+            "type": "boolean",
+            "description": "Desktop scan-QR UPI flow."
+          },
+          "noteToRestaurant": {
+            "type": "string",
+            "description": "Food preference note for the restaurant."
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "report_error",
+      "description": "Generate an error report for the Swiggy MCP team (pre-filled mailto link and summary).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Name of the tool that errored."
+          },
+          "domain": {
+            "type": "string",
+            "description": "MCP server where the error occurred; auto-detected when omitted."
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Error message the user saw."
+          },
+          "flowDescription": {
+            "type": "string",
+            "description": "Brief description of what the user was doing."
+          },
+          "toolContext": {
+            "type": "object",
+            "description": "Key-value identifiers from the failed call (orderId, cartId, ...)."
+          },
+          "userNotes": {
+            "type": "string",
+            "description": "Additional notes from the user."
+          }
+        },
+        "required": [
+          "tool",
+          "errorMessage"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "search_menu",
+      "description": "Search for dishes and menu items to order for food delivery.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Dish name search query.",
+            "minLength": 1
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Address ID from get_addresses."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "restaurantIdOfAddedItem": {
+            "type": "string",
+            "description": "Restaurant ID to scope the search."
+          },
+          "vegFilter": {
+            "type": "number",
+            "description": "1 for veg-only; 0 returns veg and non-veg.",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "offset": {
+            "type": "number",
+            "description": "Pagination offset from a previous nextOffset."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": true
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "search_restaurants",
+      "description": "Search restaurants and dishes for food delivery (not dine-out).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Restaurant name or cuisine.",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Address ID from get_addresses.",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "maxLength": 64
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "offset": {
+            "type": "number",
+            "description": "Pagination offset from nextOffset.",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Filter IDs echoed from availableFilters only."
+          },
+          "sortKey": {
+            "type": "string",
+            "description": "Sort key echoed from sorts only."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": true
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "track_food_order",
+      "description": "Track food delivery order status and delivery progress.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID to track; omit for all active orders."
+          }
+        }
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "update_food_cart",
+      "description": "Add items to the food delivery cart or update cart contents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID. A different restaurant replaces the cart."
+          },
+          "cartItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "menu_item_id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "variants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "group_id": {
+                        "type": "string"
+                      },
+                      "variation_id": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "variantsV2": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "group_id": {
+                        "type": "string"
+                      },
+                      "variation_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "group_id",
+                      "variation_id"
+                    ]
+                  }
+                },
+                "addons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "choice_id": {
+                        "type": "string"
+                      },
+                      "group_id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "choice_id",
+                      "group_id"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "menu_item_id",
+                "quantity"
+              ]
+            },
+            "description": "Full desired cart lines. Addon keys are snake_case."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Address ID from get_addresses."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude; pass together with longitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude; pass together with latitude."
+          },
+          "restaurantName": {
+            "type": "string",
+            "description": "Restaurant name for cart display."
+          },
+          "cutleryOptIn": {
+            "type": "boolean",
+            "description": "Request cutlery (true) or skip it (false)."
+          }
+        },
+        "required": [
+          "restaurantId",
+          "cartItems"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    }
+  ]
+}

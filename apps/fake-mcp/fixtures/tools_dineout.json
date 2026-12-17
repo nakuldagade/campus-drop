@@ -1,0 +1,450 @@
+{
+  "_provenance": "mixed: per-tool _provenance; live tools/list via /mcp, transcribed 2026-12-16 for the tools in docs/swiggy-live-tools-2026-12-16.md, the rest PROVISIONAL",
+  "_source": "docs/swiggy-live-tools-2026-12-16.md (live); public reference pages (provisional)",
+  "_notes": {
+    "_all": "Tools with _provenance 'live ...' carry the live inputSchema. get_payment_options, render_restaurants_dineout and report_error stay PROVISIONAL (the live page gives no dineout get_payment_options args).",
+    "create_cart": "Live lists slotId, itemId, reservationTime, guestCount for bookings; billAmount/source (DINEOUT bill pay) were not transcribed and were dropped."
+  },
+  "tools": [
+    {
+      "name": "book_table",
+      "description": "Book a table at a restaurant for a specific time slot.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID."
+          },
+          "slotId": {
+            "type": "number",
+            "description": "slotId from the selected deal."
+          },
+          "itemId": {
+            "type": "string",
+            "description": "Deal item ID (restaurantId-ticketId)."
+          },
+          "reservationTime": {
+            "type": "number",
+            "description": "Epoch from the selected slot."
+          },
+          "guestCount": {
+            "type": "number",
+            "description": "Number of guests.",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          },
+          "paymentMethod": {
+            "type": "string",
+            "description": "Cash for free deals; UPI for paid deals.",
+            "enum": [
+              "Cash",
+              "UPI"
+            ]
+          },
+          "cartKey": {
+            "type": "string",
+            "description": "Paid deals: cartKey from create_cart."
+          },
+          "intentApp": {
+            "type": "string",
+            "description": "Paid deals: UPI app id from get_payment_options."
+          },
+          "generateUPIQR": {
+            "type": "boolean",
+            "description": "Paid deals on desktop: scannable QR."
+          }
+        },
+        "required": [
+          "restaurantId",
+          "slotId",
+          "itemId",
+          "reservationTime",
+          "guestCount",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "check_payment_status",
+      "description": "Check one payment-status iteration for an in-flight UPI payment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paasId": {
+            "type": "string",
+            "description": "Payment transaction id from the place-order response."
+          },
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from the place-order response (Food: echo)."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food only: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food only: echo from place_food_order only if returned."
+          },
+          "finalize": {
+            "type": "boolean",
+            "description": "Internal; not used by this app."
+          }
+        },
+        "required": [
+          "paasId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "confirm_order",
+      "description": "Complete an order after payment succeeds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID returned by the place-order tool."
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Food: echo from place_food_order."
+          },
+          "cartId": {
+            "type": "string",
+            "description": "Food: echo from place_food_order."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "lng": {
+            "type": "number",
+            "description": "Food: echo from place_food_order only if returned."
+          },
+          "paasId": {
+            "type": "string",
+            "description": "Instamart/Dineout: payment transaction id from the place-order tool."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "create_cart",
+      "description": "Create a Dineout cart (paid deal booking or bill payment) and return a cartKey.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID."
+          },
+          "cartType": {
+            "type": "string",
+            "description": "Cart type.",
+            "enum": [
+              "DEAL_TICKET_PURCHASE",
+              "DINEOUT"
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          },
+          "slotId": {
+            "type": "number",
+            "description": "Booking: slotId."
+          },
+          "itemId": {
+            "type": "string",
+            "description": "Booking: item ID (restaurantId-ticketId)."
+          },
+          "reservationTime": {
+            "type": "number",
+            "description": "Booking: epoch from the slot."
+          },
+          "guestCount": {
+            "type": "number",
+            "description": "Booking: number of guests.",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "restaurantId",
+          "cartType",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_available_slots",
+      "description": "Check available table-booking slots for up to seven days from a starting date.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID."
+          },
+          "date": {
+            "type": "string",
+            "description": "Start date, YYYY-MM-DD; 7 days are returned."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          }
+        },
+        "required": [
+          "restaurantId",
+          "date",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_booking_status",
+      "description": "Retrieve the status and details of a Swiggy Dineout table reservation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID from the booking confirmation."
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "get_payment_options",
+      "description": "Fetch the live payment methods currently available for the cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "Food only: same addressId used for get_food_cart."
+          }
+        }
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "get_restaurant_details",
+      "description": "Return details for a restaurant to help decide on a table booking.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "string",
+            "description": "Restaurant ID from search results."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          }
+        },
+        "required": [
+          "restaurantId",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    },
+    {
+      "name": "render_restaurants_dineout",
+      "description": "Swiggy Dineout: display restaurant cards in a rich UI.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "restaurantIds": {
+            "type": "array",
+            "description": "Restaurant ids from search results, in display order.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "searches": {
+            "type": "array",
+            "description": "Searches run to gather the ids; the server replays them.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                },
+                "latitude": {
+                  "type": "number"
+                },
+                "longitude": {
+                  "type": "number"
+                },
+                "entityType": {
+                  "type": "string"
+                },
+                "filters": {
+                  "type": "object"
+                },
+                "sortKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query",
+                "latitude",
+                "longitude"
+              ]
+            }
+          }
+        },
+        "required": [
+          "restaurantIds",
+          "searches"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "report_error",
+      "description": "Generate an error report for the Swiggy MCP team (pre-filled mailto link and summary).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Name of the tool that errored."
+          },
+          "domain": {
+            "type": "string",
+            "description": "MCP server where the error occurred; auto-detected when omitted."
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Error message the user saw."
+          },
+          "flowDescription": {
+            "type": "string",
+            "description": "Brief description of what the user was doing."
+          },
+          "toolContext": {
+            "type": "object",
+            "description": "Key-value identifiers from the failed call (orderId, cartId, ...)."
+          },
+          "userNotes": {
+            "type": "string",
+            "description": "Additional notes from the user."
+          }
+        },
+        "required": [
+          "tool",
+          "errorMessage"
+        ]
+      },
+      "_provenance": "public docs, 2026-12-15, PROVISIONAL - re-record from live tools/list"
+    },
+    {
+      "name": "search_restaurants_dineout",
+      "description": "Swiggy Dineout: find restaurants to book a table at (not delivery).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A single term: name, cuisine, area, category or vibe."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum restaurants to return.",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "offset": {
+            "type": "number",
+            "description": "Restaurants to skip, for paging."
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Facet ids (group:value), echoed."
+          },
+          "sortKey": {
+            "type": "string",
+            "description": "Sort key, echoed."
+          },
+          "entityType": {
+            "type": "string",
+            "description": "Forces a reading of an ambiguous query term.",
+            "enum": [
+              "locality",
+              "CUISINE",
+              "RESTAURANT_CATEGORY",
+              "ambience_tags"
+            ]
+          }
+        },
+        "required": [
+          "query",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "_provenance": "live tools/list via /mcp, transcribed 2026-12-16"
+    }
+  ]
+}

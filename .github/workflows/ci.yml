@@ -1,0 +1,215 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MCP_MODE: fake # CLAUDE.md rule 9: all automated tests run against the fake MCP
+  UV_VERSION: "0.11.26"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: |
+            apps/api/uv.lock
+            apps/fake-mcp/uv.lock
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: uv sync --frozen
+        working-directory: apps/fake-mcp
+      - run: pnpm install --frozen-lockfile
+      - name: ruff (api)
+        run: uv run ruff check . && uv run ruff format --check .
+        working-directory: apps/api
+      - name: ruff (fake-mcp)
+        run: uv run ruff check . && uv run ruff format --check .
+        working-directory: apps/fake-mcp
+      - name: eslint (web)
+        run: pnpm -C apps/web lint
+      - name: prettier
+        run: pnpm format:check
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: |
+            apps/api/uv.lock
+            apps/fake-mcp/uv.lock
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: uv sync --frozen
+        working-directory: apps/fake-mcp
+      - run: pnpm install --frozen-lockfile
+      - name: mypy (api)
+        run: uv run mypy .
+        working-directory: apps/api
+      - name: mypy (fake-mcp)
+        run: uv run mypy .
+        working-directory: apps/fake-mcp
+      - name: tsc (web)
+        run: pnpm -C apps/web typecheck
+      - name: tsc (api-client)
+        run: pnpm -C packages/api-client typecheck
+      - name: Generated API client is up to date
+        # The schema is built in process: this job has no database, so a server cannot start.
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+        run: |
+          (cd apps/api && uv run python -c "import django, json, sys; django.setup(); from config.api import api; from ninja.responses import NinjaJSONEncoder; json.dump(api.get_openapi_schema(), sys.stdout, cls=NinjaJSONEncoder)" > "$RUNNER_TEMP/openapi.json")
+          pnpm -C packages/api-client exec openapi-typescript "$RUNNER_TEMP/openapi.json" -o src/schema.d.ts
+          git diff --exit-code -- packages/api-client/src/schema.d.ts
+
+  test-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # CI-only throwaway database: trust auth, so no password is stored anywhere.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+      DB_SSLMODE: disable
+      TEST_RUN_ID: ${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - name: pytest
+        run: uv run pytest -q --cov --cov-report=term-missing --cov-report=xml
+        working-directory: apps/api
+      - name: pytest (fake-mcp)
+        run: |
+          uv sync --frozen
+          uv run pytest -q
+        working-directory: apps/fake-mcp
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: api-coverage
+          path: apps/api/coverage.xml
+          if-no-files-found: ignore
+
+  test-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C apps/web test --run
+
+  e2e:
+    # Playwright journeys run against the Vite dev server (started by playwright.config.ts) with the
+    # API mocked in the browser (apps/web/e2e/mock-api.ts), so no backend or database is needed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium and system deps
+        run: pnpm -C apps/web exec playwright install --with-deps chromium
+      - name: Playwright
+        run: pnpm -C apps/web e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          if-no-files-found: ignore
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C apps/web build
+      - name: Bundle must not contain secrets or backend-only strings
+        run: |
+          set -u
+          fail=0
+          for s in 'mcp.swiggy.com' 'GEMINI' 'GROQ' 'access_token' 'refresh_token' 'postgres://'; do
+            if grep -rIlF -- "$s" apps/web/dist; then
+              echo "::error::Found forbidden string '$s' in apps/web/dist"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (pinned version, SHA-256 verified)
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/$f" -C /usr/local/bin gitleaks
+      - run: gitleaks detect --no-banner --redact --verbose

@@ -1,0 +1,134 @@
+[project]
+name = "campus-drop-api"
+version = "0.0.0"
+description = "Campus Drop by INNOVENTORS: Django + Ninja API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "django>=5.2,<6",
+  "django-ninja>=1.4",
+  "mcp>=2.3,<3",  # 2.x ships httpx2, which swiggy/client.py imports
+  "httpx>=0.28",
+  "cryptography>=45",
+  "structlog>=25",
+  "django-ratelimit>=4.1",
+  "qrcode>=8",
+  "psycopg[binary]>=3.2",
+  "uvicorn>=0.34",
+  "django-environ>=0.12",
+  "django-cors-headers>=4.7",
+  "jsonschema>=4.23",
+  "langgraph>=0.4",
+  "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-django>=4.11",
+  "pytest-asyncio>=1.0",
+  "pytest-cov>=6",
+  "respx>=0.22",
+  "factory-boy>=3.3",
+  "freezegun>=1.5",
+  "hypothesis>=6.130",
+  "ruff>=0.12",
+  "mypy>=1.16",
+  "django-stubs[compatible-mypy]>=5.2",
+  "types-jsonschema>=4.23",
+  "types-pyyaml>=6.0.12.20261206",
+]
+
+[tool.uv]
+package = false
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "DJ", "SIM", "RUF", "PT", "ASYNC", "T20",
+  "PL", "TID", "ARG", "PERF", "DTZ", "RET", "TCH",
+]
+ignore = [
+  "PLR2004",  # magic numbers in comparisons
+  "PLR0913",  # many args (services take typed inputs)
+  "RUF012",   # mutable class attrs (Django Meta/admin idioms)
+  "DJ001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "ARG", "PLR", "DTZ", "PT018", "PLC0415", "SIM117", "PT011", "PT012", "S311", "RUF015", "TC", "N", "E501"]
+"**/conftest.py" = ["S101", "ARG"]
+"manage.py" = ["PLC0415"]
+"config/settings/*.py" = ["F403", "F405"]
+"**/errors.py" = ["N818", "ARG001"]
+"**/management/commands/*.py" = ["ARG002"]
+"core/logging.py" = ["ARG001"]
+"core/ratelimit.py" = ["ARG001"]
+"core/rls.py" = ["ARG001"]
+"core/auth.py" = ["ARG002", "TC002", "TC003"]
+"**/schemas.py" = ["TC001", "TC002", "TC003"]
+"**/models.py" = ["DJ008"]
+"**/admin.py" = ["ARG002"]
+"core/testing.py" = ["S101", "ARG001", "DTZ"]
+"core/api.py" = ["ARG001"]
+"core/apps.py" = ["PLC0415"]
+"campus/api.py" = ["ARG001", "TC002", "TC003"]
+"copilot/llm/base.py" = ["N818"]
+"copilot/api.py" = ["ARG001", "TC001", "TC002", "TC003"]  # ninja resolves annotations at runtime
+"copilot/graph.py" = ["TC001", "TC002", "TC003"]  # langgraph reads the state TypedDict at runtime
+"copilot/services/drop_gateway.py" = ["ARG002"]  # stub gateway implements a protocol
+"copilot/evals/**" = ["S101", "T20", "PLR", "S311"]
+"drop/api.py" = ["ARG001", "TC002", "TC003"]
+"fest/api.py" = ["ARG001", "TC001", "TC002", "TC003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core", "swiggy", "campus", "drop", "copilot", "fest"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["/migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["qrcode.*", "ratelimit.*", "django_ratelimit.*", "environ.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["core.tests.*", "campus.tests.*", "config.tests.*", "drop.tests.*", "copilot.tests.*", "copilot.evals.*", "fest.tests.*", "core.testing"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disable_error_code = ["arg-type", "type-arg", "union-attr"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["config", "core", "swiggy", "campus", "drop", "copilot", "fest"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --strict-config -m 'not e2e and not live'"
+markers = [
+  "e2e: end-to-end journeys against the fake MCP (run explicitly with -m e2e)",
+  "live: touches live Swiggy or a live LLM. Human-only, never run in CI",
+]
+filterwarnings = ["error::DeprecationWarning:config.*"]
+
+# ---------------------------------------------------------------- coverage
+[tool.coverage.run]
+source = ["config", "core", "swiggy", "campus", "drop", "copilot", "fest"]
+branch = true
+omit = ["*/migrations/*", "*/tests/*", "manage.py", "*/settings/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]

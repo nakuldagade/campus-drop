@@ -23,7 +23,7 @@ How you work:
 
 ## 1. Product context (why this exists)
 
-Team INNOVENTORS (3 B.Tech students, DJSCE Mumbai) is entering **Swiggy's Food for Thought Challenge 2.0**.
+Team INNOVENTORS (3 B.Tech students, SVKM DJSCE, Mumbai) is entering **Swiggy's Food for Thought Challenge 2.0**.
 - Submission deadline: **22 Dec 2026**.
 - Deliverables: a 5-slide deck and a demo video. The video is worth 30% of the score and is judged on "Swiggy MCP usage" and feasibility.
 - The proposal is pitched to Swiggy as **"Swiggy Campus"**; the app built here is **Campus Drop by INNOVENTORS**. It is one product with three modules, built in priority order C1 > C2 > C3.
@@ -143,7 +143,7 @@ Read the `swiggy-mcp-integration` skill first. It is the source of truth.
 - **Tool discovery:** call `tools/list` per server at startup, cache it for 10 min, and validate arguments against each tool's JSON Schema. Typed Pydantic wrappers (tolerant, `extra="allow"`) cover every tool we use.
 - **Observability:** a correlation ID on every call, plus structured logs with tool, hashed user, duration and status.
 - **Food order journey** (from Swiggy's recipe):
-  1. `get_addresses`, or `create_address` for "DJSCE Gate 1" after the user confirms.
+  1. `get_addresses`, or `create_address` for "SVKM DJSCE Gate 1" after the user confirms.
   2. `search_restaurants(addressId, query)` and keep only `OPEN` restaurants.
   3. `get_restaurant_menu` (paginated) or `search_menu`, keeping `inStock` items.
   4. `update_food_cart(addressId, restaurantId, restaurantName, cartItems[{menu_item_id, quantity}])`.

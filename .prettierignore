@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+uv.lock
+.venv
+**/schema.d.ts
+apps/api
+apps/fake-mcp
+docs
+.claude
+*.svg
+*.md

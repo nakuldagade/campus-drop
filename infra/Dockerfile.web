@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Build context is the repo root. VITE_API_BASE_URL is baked in at build time (public value only).
+FROM node:24-slim AS builder
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
+RUN corepack enable
+WORKDIR /repo
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/web/package.json apps/web/
+COPY packages/api-client/package.json packages/api-client/
+RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
+COPY apps/web apps/web
+COPY packages/api-client packages/api-client
+ARG VITE_API_BASE_URL=http://localhost:8000/api/v1
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN pnpm -C apps/web build
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+# Template: the image entrypoint substitutes ${API_ORIGIN} (CSP connect-src) at container start.
+ENV API_ORIGIN=http://localhost:8000
+COPY infra/nginx.web.conf /etc/nginx/templates/default.conf.template
+COPY --from=builder /repo/apps/web/dist /usr/share/nginx/html
+USER 101
+EXPOSE 5173
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1

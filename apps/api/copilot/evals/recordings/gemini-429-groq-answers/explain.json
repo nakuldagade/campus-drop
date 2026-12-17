@@ -1,0 +1,30 @@
+{
+  "gemini": {
+    "status": 429,
+    "body": {
+      "error": {
+        "code": 429,
+        "status": "RESOURCE_EXHAUSTED"
+      }
+    }
+  },
+  "groq": {
+    "status": 200,
+    "body": {
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"text\": \"Groq stepped in: five lunches within your \\u20b91,200 budget.\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 180,
+        "completion_tokens": 40
+      }
+    }
+  }
+}

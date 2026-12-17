@@ -2,9 +2,60 @@
 
 | Milestone | Status | Date (IST) | Notes |
 |---|---|---|---|
-| M0 Foundation | not started | | |
-| M1 Campus Drop | not started | | |
-| M2 Budget Copilot | not started | | |
-| M3 Fest Mode | not started | | |
+| M0 Foundation | built, gate open | 2026-12-17 | Review findings fixed. See the ship check below. |
+| M1 Campus Drop | built, gate open | 2026-12-17 | API, web and fake journeys pass. Live COD order not run (human only). |
+| M2 Budget Copilot | built, gate open | 2026-12-17 | 20 eval cases on recorded LLM replies. No live LLM run. |
+| M3 Fest Mode | built, gate open | 2026-12-17 | Fake only. Live Dineout and Scenes fields unverified. |
 | M4 Hardening + demo | not started | | |
 | M5 Deploy + Swiggy staging | not started | | |
+
+## Notes
+
+- 2026-12-17 (mcp-integration, lane A): fake MCP and the `swiggy/tools` wrappers aligned with the 2026-12-16 live tools and samples.
+  - Fixtures for Food, Dineout and Scenes now carry the live input schemas (per-tool `_provenance`); Instamart stays provisional. The fake is stateful per user with the lane A scenarios, `/_fake/arm`, `/_fake/reset` and a fake pay page.
+  - Wrappers: `swiggy/tools/{money,food,payments,dineout,scenes,flows}.py` (API in the swiggy-mcp-integration skill). `flows.py` holds model-free check-then-retry, payment-step and tracking-throttle helpers for Dineout/Scenes and the Copilot; Food placement uses `drop/services/placement.py`.
+  - M0 review fixes: bounded refresh under the row lock (2 attempts, 2.5 s each, 6 s budget), `client_id` sent on refresh (to verify live), fake refresh TTL, audit `error_class` fix, single-flight `tools/list`. Client merges `structuredContent` with the text JSON (live Dineout slots are structured-only). `confirm_order`, `create_cart` and `create_event_cart` are in the safe retry set.
+  - Open: live field names for `get_food_orders` (placedAt, total) and `check_payment_status` (confirm flag), Dineout `get_payment_options` args, live tracking statuses.
+
+- 2026-12-16 (architect): M1–M3 planned against the live tool contract.
+  - The payment loop is now instant-check, polled at ≥ 5 s with a 5 min cap and a single `confirm_order` (ADR 0016). This supersedes the long-poll note below.
+  - The ₹1,000 cap is recorded as our policy, not a Swiggy limit.
+  - Room sync is flush-first, using a saved campus address (no `create_address`).
+  - The state machine lives on `GroupRoom.status`; `Order` rows are placement attempts (ADR 0010).
+  - Contract additions: `swiggy/addresses`, `rooms/mine`, `rooms/{code}/menu`, `rooms/{code}/cancel`, `orders/{id}/split/host-vpa`, `fest/preorders/me`, the `scenes/*` booking flow and `bookings/me`.
+  - `retry.py` to add `confirm_order`, `create_cart` and `create_event_cart` to the safe set.
+  - New role `volunteer` in M3.
+  - `docs/swiggy-dependencies.md` rewritten.
+
+- 2026-12-15 (mcp-integration): `apps/api/swiggy` (OAuth DCR + PKCE, Fernet vault, refresh with row lock, MCP client, retry, per-user tools/list registry, endpoints) and `apps/fake-mcp` (4 mounts, fake OAuth, scenarios) built. Fixtures are PROVISIONAL from the public tool reference; re-record from live `tools/list`. Live docs differ from the skill (skill updated): tool lists per server; `success:false` with HTTP 200 is a terminal tool error; DCR and logout bodies undocumented; token examples omit `client_id`; refresh response has no `scope`; errors page says 5 retries / 8 s cap vs ship page 4 / 30 s (we use 4 / 30 s, ADR 0006); Python docs show mcp v1 API while we run mcp 2.3. Open for M1: `check_payment_status` long-polls ~19 s vs our 10 s per-call timeout; check-then-retry lookups are get_food_orders / get_orders (IM) / get_booking_status / get_event_booking_status.
+
+- M3 backend (Fest Mode): new `apps/api/fest` app (passes, food court, Scenes and Dineout booking, bookings, export and retention, seed). Contract differences are listed at the end of `docs/api.md`. Open: web UI, client regeneration, live Dineout and Scenes field names.
+
+## Ship check, M0 to M3 (2026-12-17 IST)
+| Check | Result | Evidence |
+|---|---|---|
+| ruff, mypy --strict | PASS | 254 files |
+| API tests | PASS, in separate groups | core, swiggy, campus, config: 472. drop, copilot, fest: 191 of 192, the one failure (an outdated expectation) fixed and its file rerun. Not rerun as one suite; coverage not measured on the final tree |
+| Fake MCP tests | PASS | 120 |
+| Web typecheck, lint, Vitest, build | PASS | 191 tests; main chunk over 500 kB |
+| Playwright with axe (mocked API) | PASS | 30 of 30 |
+| gitleaks | PASS | 100 commits, no leaks |
+| Bundle strings | PASS | none of the forbidden strings |
+| Code, security, design reviews | Done | Critical, high and main medium findings fixed |
+| Content security policy in a browser | PASS (2026-12-18) | Inline styles allowed (ADR 0023); 28 journeys on the production build with no violations. The 2 dev-only tools page journeys don't exist in that build. nginx itself not run |
+| Journeys against the real API and fake MCP together | NOT RUN | Web tests mock `/api/v1` |
+| Lighthouse | NOT RUN | |
+| Metrics, rollout plan, runbook per Swiggy error class | NOT DONE | M4 |
+| Live COD order | NOT RUN | Human only. Needs a saved campus address in the Swiggy app |
+
+### Known issues
+- A UPI payment left unresolved keeps the host's cart locked for other rooms.
+- From the security review, still open: non-atomic handover rate limit; pickup codes kept until the room is deleted for orders never handed over; pass verification not scoped to one event; a deleted account's placed pre-orders do not free slot capacity.
+- From the design review, still open: cart bar style, landing icons, two loading layouts, rating pill.
+- To verify live: `get_food_orders` and `check_payment_status` field names, `client_id` on refresh, confirm and cart tools being safe to retry, Dineout and Scenes response fields.
+
+### Next
+1. Run the journeys against the real API with the fake MCP.
+2. One full test run with coverage.
+3. M4 hardening, then the human-run live COD order.
+
