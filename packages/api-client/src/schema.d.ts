@@ -652,6 +652,380 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fest/events/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fest event page: schedule, registration, your pass and verify keys */
+        get: operations["fest_event_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/events/{slug}/pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register for a pass (idempotent per user) */
+        post: operations["fest_pass_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/passes/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your passes */
+        get: operations["fest_passes_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/passes/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a pass at the gate and check in (volunteer) */
+        post: operations["fest_pass_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Food-court vendors and pickup slots (not Swiggy) */
+        get: operations["fest_vendors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/preorders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pre-order from a food-court vendor (pay the vendor at pickup) */
+        post: operations["fest_preorder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/preorders/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your pre-orders and pickup codes */
+        get: operations["fest_preorders_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/preorders/{preorder_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a pre-order before the slot cut-off */
+        post: operations["fest_preorder_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/marshal/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pre-orders for a pickup slot (marshal) */
+        get: operations["fest_marshal_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fest/marshal/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand over a pre-order by pickup code (marshal) */
+        post: operations["fest_marshal_handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events near campus */
+        get: operations["scenes_nearby"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event shows and tickets */
+        get: operations["scenes_event_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an event cart */
+        post: operations["scenes_cart_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmation token for an event booking */
+        post: operations["scenes_confirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book the event (sent to Swiggy once) */
+        post: operations["scenes_order_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/orders/{order_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event booking status */
+        get: operations["scenes_order_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/orders/{order_ref}/payment-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** UPI payment status (poll no faster than every 5 s) */
+        get: operations["scenes_order_payment_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dineout/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Restaurants near campus with table booking */
+        get: operations["dineout_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dineout/{restaurant_id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Table slots and deals */
+        get: operations["dineout_slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dineout/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmation token for a free table booking */
+        post: operations["dineout_confirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dineout/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book the table (sent to Swiggy once) */
+        post: operations["dineout_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your table and event bookings */
+        get: operations["bookings_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/swiggy/connect": {
         parameters: {
             query?: never;
@@ -907,7 +1281,7 @@ export interface components {
             /** Diet Preferences */
             diet_preferences: ("veg" | "jain" | "eggetarian" | "non_veg" | "high_protein")[];
             /** Roles */
-            roles: ("marshal" | "admin")[];
+            roles: ("marshal" | "admin" | "volunteer")[];
             consents: components["schemas"]["ConsentsOut"];
             /** Swiggy Connected */
             swiggy_connected: boolean;
@@ -1062,6 +1436,27 @@ export interface components {
             /** Items */
             items: components["schemas"]["ExportCopilotItem"][];
         };
+        /** ExportDineoutBooking */
+        ExportDineoutBooking: {
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Status */
+            status: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Display Time */
+            display_time: string;
+            /** Guest Count */
+            guest_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ExportDrop */
         ExportDrop: {
             /** Rooms */
@@ -1074,6 +1469,51 @@ export interface components {
             split_entries: components["schemas"]["ExportSplitShare"][];
             /** Host Vpas */
             host_vpas: components["schemas"]["ExportHostVpa"][];
+        };
+        /** ExportFest */
+        ExportFest: {
+            /** Passes */
+            passes: components["schemas"]["ExportFestPass"][];
+            /** Preorders */
+            preorders: components["schemas"]["ExportFestPreorder"][];
+            /** Dineout Bookings */
+            dineout_bookings: components["schemas"]["ExportDineoutBooking"][];
+            /** Scenes Orders */
+            scenes_orders: components["schemas"]["ExportScenesOrder"][];
+        };
+        /** ExportFestPass */
+        ExportFestPass: {
+            /** Event Slug */
+            event_slug: string;
+            /** Short Code */
+            short_code: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Checked In At */
+            checked_in_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /** ExportFestPreorder */
+        ExportFestPreorder: {
+            /** Vendor */
+            vendor: string;
+            /** Status */
+            status: string;
+            /** Total Paise */
+            total_paise: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Collected At */
+            collected_at: string | null;
+            /** Items */
+            items: string[];
         };
         /** ExportHostVpa */
         ExportHostVpa: {
@@ -1097,7 +1537,7 @@ export interface components {
             user: components["schemas"]["ExportUser"];
             profile: components["schemas"]["ExportProfile"];
             /** Roles */
-            roles: ("marshal" | "admin")[];
+            roles: ("marshal" | "admin" | "volunteer")[];
             /** Consents History */
             consents_history: components["schemas"]["ExportConsent"][];
             swiggy_connection: components["schemas"]["ExportSwiggyConnection"] | null;
@@ -1105,6 +1545,7 @@ export interface components {
             audit_events: components["schemas"]["ExportAuditEvent"][];
             drop?: components["schemas"]["ExportDrop"] | null;
             copilot?: components["schemas"]["ExportCopilot"] | null;
+            fest?: components["schemas"]["ExportFest"] | null;
             /** Swiggy Data Note */
             swiggy_data_note: string;
         };
@@ -1150,6 +1591,24 @@ export interface components {
             placed_at: string | null;
             /** Handed Over At */
             handed_over_at: string | null;
+        };
+        /** ExportScenesOrder */
+        ExportScenesOrder: {
+            /** Event Title */
+            event_title: string;
+            /** Status */
+            status: string;
+            /** Show Time Ist */
+            show_time_ist: string;
+            /** Guest Count */
+            guest_count: number;
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ExportSplitShare */
         ExportSplitShare: {
@@ -2286,6 +2745,872 @@ export interface components {
             drop_id: string;
             /** Code */
             code: string;
+        };
+        /** CampusOut */
+        CampusOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            campus: components["schemas"]["CampusOut"];
+            /** Starts On */
+            starts_on: string;
+            /** Ends On */
+            ends_on: string;
+            /** Venue */
+            venue: string;
+            /** Schedule */
+            schedule: components["schemas"]["ScheduleItemOut"][];
+            registration: components["schemas"]["RegistrationOut"];
+            my_pass: components["schemas"]["PassOut"] | null;
+            /** Verify Keys */
+            verify_keys: components["schemas"]["VerifyKeyOut"][];
+            scenes_listing: components["schemas"]["ScenesListingOut"];
+        };
+        /** PassOut */
+        PassOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Slug */
+            event_slug: string;
+            /** Event Name */
+            event_name: string;
+            /** Holder Name */
+            holder_name: string;
+            /** Short Code */
+            short_code: string;
+            /** Qr Payload */
+            qr_payload: string;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Checked In At */
+            checked_in_at: string | null;
+            /** Revoked */
+            revoked: boolean;
+        };
+        /** RegistrationOut */
+        RegistrationOut: {
+            /** Open */
+            open: boolean;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /** Capacity */
+            capacity: number;
+            /** Issued */
+            issued: number;
+            /** Remaining */
+            remaining: number;
+        };
+        /** ScenesListingOut */
+        ScenesListingOut: {
+            /**
+             * Available
+             * @constant
+             */
+            available: false;
+            /**
+             * Label
+             * @constant
+             */
+            label: "Needs Swiggy integration";
+            /** Detail */
+            detail: string;
+        };
+        /** ScheduleItemOut */
+        ScheduleItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string;
+        };
+        /** VerifyKeyOut */
+        VerifyKeyOut: {
+            /** Kid */
+            kid: string;
+            /**
+             * Alg
+             * @constant
+             */
+            alg: "Ed25519";
+            /** Public Key B64Url */
+            public_key_b64url: string;
+        };
+        /** PassesOut */
+        PassesOut: {
+            /** Passes */
+            passes: components["schemas"]["PassOut"][];
+        };
+        /** VerifyOut */
+        VerifyOut: {
+            /** Valid */
+            valid: boolean;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "ok" | "already_checked_in" | "bad_signature" | "unknown_key" | "expired" | "not_yet_valid" | "wrong_event" | "revoked" | "not_found";
+            /** Holder First Name */
+            holder_first_name: string | null;
+            /** Event Slug */
+            event_slug: string | null;
+            /** Checked In At */
+            checked_in_at: string | null;
+            /** First Check In */
+            first_check_in: boolean;
+        };
+        /** VerifyIn */
+        VerifyIn: {
+            /** Token */
+            token?: string | null;
+            /** Short Code */
+            short_code?: string | null;
+            /**
+             * Check In
+             * @default true
+             */
+            check_in: boolean;
+            /** Scanned At */
+            scanned_at?: string | null;
+        };
+        /** ItemOut */
+        ItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price Paise */
+            price_paise: number;
+            /** Is Veg */
+            is_veg: boolean;
+            /** Available */
+            available: boolean;
+        };
+        /** PickupSlotOut */
+        PickupSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Cutoff At
+             * Format: date-time
+             */
+            cutoff_at: string;
+            pickup_point: components["schemas"]["PickupPointOut"];
+            /** Remaining */
+            remaining: number;
+        };
+        /** VendorOut */
+        VendorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Is Open */
+            is_open: boolean;
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
+        };
+        /** VendorsOut */
+        VendorsOut: {
+            /** Label */
+            label: string;
+            /** Vendors */
+            vendors: components["schemas"]["VendorOut"][];
+            /** Slots */
+            slots: components["schemas"]["PickupSlotOut"][];
+        };
+        /** PreorderLineOut */
+        PreorderLineOut: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Name */
+            name: string;
+            /** Unit Price Paise */
+            unit_price_paise: number;
+            /** Quantity */
+            quantity: number;
+            /** Line Total Paise */
+            line_total_paise: number;
+        };
+        /** PreorderOut */
+        PreorderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            vendor: components["schemas"]["VendorRefOut"];
+            slot: components["schemas"]["SlotRefOut"];
+            /** Lines */
+            lines: components["schemas"]["PreorderLineOut"][];
+            /** Total Paise */
+            total_paise: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "placed" | "collected" | "cancelled";
+            /** Pickup Code */
+            pickup_code: string | null;
+            /** Pay Note */
+            pay_note: string;
+            /** Label */
+            label: string;
+            /** Collected At */
+            collected_at: string | null;
+        };
+        /** SlotRefOut */
+        SlotRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            pickup_point: components["schemas"]["PickupPointOut"];
+        };
+        /** VendorRefOut */
+        VendorRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PreorderIn */
+        PreorderIn: {
+            /**
+             * Vendor Id
+             * Format: uuid
+             */
+            vendor_id: string;
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+            /** Lines */
+            lines: components["schemas"]["PreorderLineIn"][];
+        };
+        /** PreorderLineIn */
+        PreorderLineIn: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** PreordersOut */
+        PreordersOut: {
+            /** Preorders */
+            preorders: components["schemas"]["PreorderOut"][];
+        };
+        /** FestQueueCountsOut */
+        FestQueueCountsOut: {
+            /** Placed */
+            placed: number;
+            /** Collected */
+            collected: number;
+        };
+        /** FestQueueOut */
+        FestQueueOut: {
+            slot: components["schemas"]["SlotRefOut"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Preorders */
+            preorders: components["schemas"]["FestQueueRowOut"][];
+            counts: components["schemas"]["FestQueueCountsOut"];
+        };
+        /** FestQueueRowOut */
+        FestQueueRowOut: {
+            /**
+             * Preorder Id
+             * Format: uuid
+             */
+            preorder_id: string;
+            /** Vendor Name */
+            vendor_name: string;
+            /** First Name */
+            first_name: string;
+            /** Item Count */
+            item_count: number;
+            /** Total Paise */
+            total_paise: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "placed" | "collected" | "cancelled";
+            /** Collected At */
+            collected_at: string | null;
+        };
+        /** FestHandoverIn */
+        FestHandoverIn: {
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+            /** Code */
+            code: string;
+        };
+        /** CollectionOut */
+        CollectionOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** EventCardOut */
+        EventCardOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Category */
+            category: string | null;
+            /** Venue Name */
+            venue_name: string | null;
+            /** Date Text */
+            date_text: string | null;
+            /** Price Text */
+            price_text: string | null;
+        };
+        /** NearbyOut */
+        NearbyOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "discover" | "search" | "collection";
+            /** Events */
+            events: components["schemas"]["EventCardOut"][];
+            /** Collections */
+            collections: components["schemas"]["CollectionOut"][];
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** EventInfoOut */
+        EventInfoOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Venue Name */
+            venue_name: string | null;
+            /** Description */
+            description: string | null;
+        };
+        /** ScenesEventOut */
+        ScenesEventOut: {
+            event: components["schemas"]["EventInfoOut"];
+            /** Venue Id */
+            venue_id: string;
+            /** Shows */
+            shows: components["schemas"]["ShowOut"][];
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** ShowOut */
+        ShowOut: {
+            /** Show Id */
+            show_id: string;
+            /** Show Time Ist */
+            show_time_ist: string;
+            /** Show Time */
+            show_time: string;
+            /** Tickets */
+            tickets: components["schemas"]["TicketOut"][];
+        };
+        /** TicketOut */
+        TicketOut: {
+            /** Ticket Id */
+            ticket_id: string;
+            /** Name */
+            name: string;
+            /** Price Paise */
+            price_paise: number;
+            /** Available */
+            available: boolean;
+        };
+        /** CartOut */
+        CartOut: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /**
+             * Checkout Mode
+             * @enum {string}
+             */
+            checkout_mode: "FREE" | "UPI" | "UNAVAILABLE";
+            /** Amount Paise */
+            amount_paise: number;
+            summary: components["schemas"]["ScenesSummaryOut"];
+            payment_options: components["schemas"]["ScenesPaymentOptionsOut"] | null;
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** ScenesPaymentOptionsOut */
+        ScenesPaymentOptionsOut: {
+            /** Upi */
+            upi: boolean;
+        };
+        /** ScenesSummaryOut */
+        ScenesSummaryOut: {
+            /** Event Title */
+            event_title: string;
+            /** Show Time Ist */
+            show_time_ist: string;
+            /** Ticket Name */
+            ticket_name: string;
+            /** Guest Count */
+            guest_count: number;
+        };
+        /** CartIn */
+        CartIn: {
+            /** Event Id */
+            event_id: string;
+            /** Venue Id */
+            venue_id: string;
+            /** Show Id */
+            show_id: string;
+            /** Ticket Id */
+            ticket_id: string;
+            /** Show Time */
+            show_time: string;
+            /** Guest Count */
+            guest_count: number;
+        };
+        /** ScenesConfirmOut */
+        ScenesConfirmOut: {
+            /** Confirmation Token */
+            confirmation_token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            summary: components["schemas"]["ScenesConfirmSummaryOut"];
+        };
+        /** ScenesConfirmSummaryOut */
+        ScenesConfirmSummaryOut: {
+            /** Event Title */
+            event_title: string;
+            /** Show Time Ist */
+            show_time_ist: string;
+            /** Ticket Name */
+            ticket_name: string;
+            /** Guest Count */
+            guest_count: number;
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Payment Method
+             * @enum {string}
+             */
+            payment_method: "FREE" | "UPI";
+        };
+        /** ScenesConfirmIn */
+        ScenesConfirmIn: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /** Expected Amount Paise */
+            expected_amount_paise: number;
+        };
+        /** ScenesPaymentOut */
+        ScenesPaymentOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "paid" | "failed" | "refund_initiated" | "cancelled" | "unresolved";
+            /** Bridge Url */
+            bridge_url: string | null;
+            /** Upi Qr Value */
+            upi_qr_value: string | null;
+            /** Next Poll After Ms */
+            next_poll_after_ms: number | null;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Message */
+            message: string;
+        };
+        /** ScenesPlaceOut */
+        ScenesPlaceOut: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "placing" | "pending_payment" | "confirmed" | "failed" | "cancelled" | "refund_initiated" | "unknown";
+            payment: components["schemas"]["ScenesPaymentOut"] | null;
+            /** Message */
+            message: string;
+        };
+        /** ScenesOrderIn */
+        ScenesOrderIn: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /** Confirmation Token */
+            confirmation_token: string;
+        };
+        /** ScenesOrderOut */
+        ScenesOrderOut: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "placing" | "pending_payment" | "confirmed" | "failed" | "cancelled" | "refund_initiated" | "unknown";
+            /** Event Title */
+            event_title: string;
+            /** Show Time Ist */
+            show_time_ist: string;
+            /** Guest Count */
+            guest_count: number;
+            /** Amount Paise */
+            amount_paise: number;
+            payment: components["schemas"]["ScenesPaymentOut"] | null;
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** ScenesPaymentStatusOut */
+        ScenesPaymentStatusOut: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "placing" | "pending_payment" | "confirmed" | "failed" | "cancelled" | "refund_initiated" | "unknown";
+            payment: components["schemas"]["ScenesPaymentOut"] | null;
+        };
+        /** DineoutSearchOut */
+        DineoutSearchOut: {
+            /** Restaurants */
+            restaurants: components["schemas"]["RestaurantCardOut"][];
+            /** Next Offset */
+            next_offset: number | null;
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** RestaurantCardOut */
+        RestaurantCardOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Cuisines */
+            cuisines: string[];
+            /** Rating Text */
+            rating_text: string | null;
+            /** Cost For Two Text */
+            cost_for_two_text: string | null;
+            /** Distance Text */
+            distance_text: string | null;
+            /** Offers */
+            offers: string[];
+        };
+        /** DealOut */
+        DealOut: {
+            /** Item Id */
+            item_id: string;
+            /** Title */
+            title: string;
+            /** Is Free */
+            is_free: boolean;
+            /** Booking Price Paise */
+            booking_price_paise: number;
+            /** Bookable Here */
+            bookable_here: boolean;
+        };
+        /** DineoutDayOut */
+        DineoutDayOut: {
+            /** Date */
+            date: string;
+            /** Slots */
+            slots: components["schemas"]["DineoutSlotOut"][];
+        };
+        /** DineoutRestaurantRefOut */
+        DineoutRestaurantRefOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** DineoutSlotOut */
+        DineoutSlotOut: {
+            /** Slot Id */
+            slot_id: string;
+            /** Reservation Time */
+            reservation_time: number;
+            /** Display Time */
+            display_time: string;
+            /** Group */
+            group: string | null;
+            /** Deals */
+            deals: components["schemas"]["DealOut"][];
+        };
+        /** DineoutSlotsOut */
+        DineoutSlotsOut: {
+            restaurant: components["schemas"]["DineoutRestaurantRefOut"];
+            /** Days */
+            days: components["schemas"]["DineoutDayOut"][];
+            /** Paid Deal Note */
+            paid_deal_note: string;
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** DineoutConfirmOut */
+        DineoutConfirmOut: {
+            /** Confirmation Token */
+            confirmation_token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Booking Ref
+             * Format: uuid
+             */
+            booking_ref: string;
+            summary: components["schemas"]["DineoutSummaryOut"];
+        };
+        /** DineoutSummaryOut */
+        DineoutSummaryOut: {
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Date */
+            date: string;
+            /** Display Time */
+            display_time: string;
+            /** Guest Count */
+            guest_count: number;
+            /** Deal Title */
+            deal_title: string;
+            /** Price Paise */
+            price_paise: number;
+        };
+        /** DineoutConfirmIn */
+        DineoutConfirmIn: {
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Slot Id */
+            slot_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Reservation Time */
+            reservation_time: number;
+            /** Guest Count */
+            guest_count: number;
+        };
+        /** DineoutBookOut */
+        DineoutBookOut: {
+            /**
+             * Booking Ref
+             * Format: uuid
+             */
+            booking_ref: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "placing" | "confirmed" | "failed" | "cancelled" | "unknown";
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Display Time */
+            display_time: string;
+            /** Guest Count */
+            guest_count: number;
+            /** Message */
+            message: string;
+            /**
+             * Powered By Swiggy
+             * @constant
+             */
+            powered_by_swiggy: true;
+        };
+        /** DineoutBookIn */
+        DineoutBookIn: {
+            /**
+             * Booking Ref
+             * Format: uuid
+             */
+            booking_ref: string;
+            /** Confirmation Token */
+            confirmation_token: string;
+        };
+        /** BookingsOut */
+        BookingsOut: {
+            /** Dineout */
+            dineout: components["schemas"]["DineoutRowOut"][];
+            /** Scenes */
+            scenes: components["schemas"]["ScenesRowOut"][];
+        };
+        /** DineoutRowOut */
+        DineoutRowOut: {
+            /**
+             * Booking Ref
+             * Format: uuid
+             */
+            booking_ref: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "placing" | "confirmed" | "failed" | "cancelled" | "unknown";
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Date */
+            date: string;
+            /** Display Time */
+            display_time: string;
+            /** Guest Count */
+            guest_count: number;
+        };
+        /** ScenesRowOut */
+        ScenesRowOut: {
+            /**
+             * Order Ref
+             * Format: uuid
+             */
+            order_ref: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "placing" | "pending_payment" | "confirmed" | "failed" | "cancelled" | "refund_initiated" | "unknown";
+            /** Event Title */
+            event_title: string;
+            /** Show Time Ist */
+            show_time_ist: string;
+            /** Guest Count */
+            guest_count: number;
+            /** Amount Paise */
+            amount_paise: number;
         };
         /** ConnectOut */
         ConnectOut: {
@@ -5452,6 +6777,1610 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_event_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_pass_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassOut"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_passes_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_pass_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_vendors: {
+        parameters: {
+            query?: {
+                event?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_preorder_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreorderIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreorderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_preorders_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreordersOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_preorder_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preorder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreorderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_marshal_queue: {
+        parameters: {
+            query: {
+                slot_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FestQueueOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    fest_marshal_handover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FestHandoverIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FestQueueRowOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_nearby: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                collection?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_event_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesEventOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_cart_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_confirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenesConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesConfirmOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_order_place: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesPlaceOut"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesPlaceOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_order_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesOrderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    scenes_order_payment_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesPaymentStatusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    dineout_search: {
+        parameters: {
+            query: {
+                q: string;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DineoutSearchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    dineout_slots: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DineoutSlotsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    dineout_confirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DineoutConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DineoutConfirmOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    dineout_book: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DineoutBookIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DineoutBookOut"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DineoutBookOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    bookings_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
