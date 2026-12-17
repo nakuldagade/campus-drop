@@ -24,7 +24,8 @@ if TYPE_CHECKING:
     from swiggy.tools import food
 
 LIVE = frozenset({RoomStatus.PLACED, RoomStatus.TRACKING, RoomStatus.AT_POINT})
-ARRIVED_WORDS = ("DELIVERED", "ARRIVED", "REACHED", "COMPLETED")
+# Exact values only: "reached restaurant" or "undelivered" must not send the group to the gate.
+ARRIVED_WORDS = frozenset({"DELIVERED", "ORDER_DELIVERED", "ARRIVED", "COMPLETED"})
 
 
 def target_status(current: str, swiggy_status: str | None) -> str | None:
@@ -32,7 +33,7 @@ def target_status(current: str, swiggy_status: str | None) -> str | None:
     text = (swiggy_status or "").upper()
     if "CANCEL" in text:
         wanted = RoomStatus.CANCELLED
-    elif any(word in text for word in ARRIVED_WORDS):
+    elif text.strip().replace(" ", "_") in ARRIVED_WORDS:
         wanted = RoomStatus.AT_POINT
     else:
         wanted = RoomStatus.TRACKING

@@ -339,7 +339,9 @@ def _save_swap(
             if changed:
                 item.scheduled_room_id = None
                 item.scheduled_room_code = ""
-            item.save()
+                item.save()
+            else:  # leave any schedule mark set while the swap was running
+                item.save(update_fields=list(fields))
         locked.total_paise = sum(p.candidate.price_paise for p in picks)
         if text is not None and source is not None:
             locked.explanation = text[:1200]

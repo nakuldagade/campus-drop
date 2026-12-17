@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 from asgiref.sync import sync_to_async
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -42,15 +43,15 @@ from drop.services.payment_out import payment_out
 from drop.services.placed import mark_placed
 from drop.services.urls import allowed_url
 from swiggy.errors import (
-    SwiggyClientError,
-    SwiggyRateLimited,
-    SwiggyScopeError,
+    SwiggyError,
+    SwiggyOrderUnconfirmed,
+    SwiggyReauthRequired,
     SwiggySessionRevoked,
     SwiggyToolError,
 )
+from swiggy.tools import flows
 
 if TYPE_CHECKING:
-    from datetime import datetime
     from uuid import UUID
 
     from core.errors import DomainError
@@ -60,16 +61,20 @@ if TYPE_CHECKING:
 
 logger = structlog.get_logger(__name__)
 
-# Upstream said no: nothing was created. Everything else after a send is ambiguous.
-DEFINITE = (
-    SwiggyToolError,
-    SwiggyScopeError,
-    SwiggySessionRevoked,
-    SwiggyRateLimited,
-    SwiggyClientError,
-)
 REJECTED_STATUSES = frozenset({"FAILED", "REJECTED", "CANCELLED"})
-CLOCK_SKEW = timedelta(seconds=60)
+# Only these prove Swiggy has the order. A UPI order in any other state is never shown as placed.
+CONFIRMED_STATUSES = frozenset(
+    {
+        "PLACED",
+        "CONFIRMED",
+        "SUCCESS",
+        "ACCEPTED",
+        "PREPARING",
+        "PICKED_UP",
+        "OUT_FOR_DELIVERY",
+        "DELIVERED",
+    }
+)
 STALE_SENDING = timedelta(seconds=60)
 LOOKUP_EVERY = timedelta(seconds=10)
 UNCONFIRMED_COPY = "Unconfirmed: check the Swiggy app before trying again."
@@ -80,7 +85,7 @@ sleep = asyncio.sleep  # tests replace this module attribute
 
 
 def retry_delay() -> float:
-    return random.uniform(2.0, 5.0)  # noqa: S311 - jitter, not a secret
+    return random.uniform(*flows.CHECK_DELAY_SECONDS)  # noqa: S311 - jitter, not a secret
 
 
 # ------------------------------------------------------------------------------ (A) begin
@@ -155,10 +160,40 @@ def _close(order: Order, to: str, outcome: str, status_text: str = "") -> None:
     )
 
 
-def _mark_sending(order: Order) -> None:
-    order.send_count += 1
-    order.first_sent_at = order.first_sent_at or timezone.now()
-    order.save(update_fields=["send_count", "first_sent_at", "updated_at"])
+def _mark_sending(order: Order) -> bool:
+    """Claim the send under the room lock. False if reconcile has already closed this attempt."""
+    with transaction.atomic():
+        room = GroupRoom.objects.select_for_update().get(pk=order.room_id)
+        current = Order.objects.get(pk=order.pk)
+        if (
+            room.status != RoomStatus.PLACING
+            or not current.is_current
+            or current.placement_outcome != PlacementOutcome.SENDING
+        ):
+            return False
+        order.send_count += 1
+        order.first_sent_at = order.first_sent_at or timezone.now()
+        order.save(update_fields=["send_count", "first_sent_at", "updated_at"])
+    return True
+
+
+def _close_unsent(order: Order) -> None:
+    """Return to SYNCED only if, under the room lock, nothing has been sent."""
+
+    def mutate(_: GroupRoom) -> None:
+        current = Order.objects.get(pk=order.pk)
+        if current.send_count:
+            raise RoomStateConflict()
+        current.placement_outcome = PlacementOutcome.REJECTED
+        current.save()
+
+    state.transition(
+        order.room_id,
+        to=RoomStatus.SYNCED,
+        expected_from={RoomStatus.PLACING},
+        actor="system",
+        mutate=mutate,
+    )
 
 
 def _mark_unknown(order: Order) -> None:
@@ -217,6 +252,12 @@ def _accept(order: Order, result: food.PlaceResult) -> None:
         _to_pending(order, PlacementOutcome.ACCEPTED, result)
         return
     order.swiggy_order_id = result.order_id or ""
+    if (
+        order.payment_method == PaymentMethod.UPI
+        and result.status.upper() not in CONFIRMED_STATUSES
+    ):
+        _to_pending(order, PlacementOutcome.ACCEPTED, None)  # no proof of payment
+        return
     _to_placed(order, PlacementOutcome.ACCEPTED)
 
 
@@ -230,64 +271,57 @@ def _is_usable(order: Order, result: food.PlaceResult) -> bool:
 
 
 # ------------------------------------------------------------------------------ lookup
-def match_orders(
-    candidates: list[food.FoodOrder],
-    *,
-    restaurant_id: str,
-    restaurant_name: str,
-    first_sent_at: datetime,
-    to_pay_paise: int,
-    known_ids: set[str],
-) -> list[food.FoodOrder] | None:
-    """ADR 0012 match rule. None means inconclusive (a candidate lacks restaurant or time)."""
-    matches: list[food.FoodOrder] = []
-    inconclusive = False
-    for order in candidates:
-        if order.order_id in known_ids:
-            continue
-        if order.total_paise is not None and order.total_paise != to_pay_paise:
-            continue
-        if order.restaurant_id:
-            if order.restaurant_id != restaurant_id:
-                continue
-        elif order.restaurant_name and order.restaurant_name != restaurant_name:
-            continue
-        placed = order.placed_at
-        if placed is not None and placed < first_sent_at - CLOCK_SKEW:
-            continue
-        if placed is None or not (order.restaurant_id or order.restaurant_name):
-            inconclusive = True
-            continue
-        matches.append(order)
-    return None if inconclusive else matches
+def _undecidable(order: food.FoodOrder, attempt: flows.PlacementAttempt) -> bool:
+    """Could be this attempt, but lacks the restaurant or time needed to tell (ADR 0012)."""
+    if order.order_id in attempt.known_order_ids:
+        return False
+    if order.total_paise is not None and order.total_paise != attempt.to_pay_paise:
+        return False
+    if order.restaurant_id:
+        if order.restaurant_id != attempt.restaurant_id:
+            return False
+    elif order.restaurant_name and order.restaurant_name != attempt.restaurant_name:
+        return False
+    placed = order.placed_at
+    if placed is not None and placed < attempt.first_sent_at - flows.PLACED_AT_SKEW:
+        return False
+    return placed is None or not (order.restaurant_id or order.restaurant_name)
+
+
+def match_orders(found: food.FoodOrders, attempt: flows.PlacementAttempt) -> flows.LookupResult:
+    """`flows.match_food_order`, except that an undecidable candidate makes the answer
+    ambiguous: it must never count as "definitely absent" and allow a re-send."""
+    if any(_undecidable(o, attempt) for o in found.orders):
+        return flows.LookupResult("ambiguous")
+    return flows.match_food_order(found, attempt)
 
 
 def _known_ids() -> set[str]:
     return set(Order.objects.exclude(swiggy_order_id="").values_list("swiggy_order_id", flat=True))
 
 
-async def _lookup(
-    gateway: FoodGateway, room: GroupRoom, order: Order
-) -> list[food.FoodOrder] | None:
+async def _lookup(gateway: FoodGateway, room: GroupRoom, order: Order) -> flows.LookupResult:
     try:
         found = await gateway.active_orders(room.address_id)
     except Exception as exc:  # any failure means "unknown", never "not created"
         logger.warning("placement.lookup_failed", error_class=type(exc).__name__)
-        return None
-    known = await sync_to_async(_known_ids)()
-    return match_orders(
-        found.orders,
+        return flows.LookupResult("ambiguous")
+    attempt = flows.PlacementAttempt(
         restaurant_id=room.restaurant_id,
         restaurant_name=room.restaurant_name,
         first_sent_at=order.first_sent_at or order.created_at,
         to_pay_paise=order.to_pay_paise,
-        known_ids=known,
+        known_order_ids=frozenset(await sync_to_async(_known_ids)()),
     )
+    return match_orders(found, attempt)
 
 
 def _adopt(order: Order, found: food.FoodOrder) -> None:
     order.swiggy_order_id = found.order_id
-    if order.payment_method == PaymentMethod.UPI and found.looks_payment_pending:
+    status = (found.status or "").strip().upper()
+    if order.payment_method == PaymentMethod.UPI and (
+        found.looks_payment_pending or status not in CONFIRMED_STATUSES
+    ):
         _to_pending(order, PlacementOutcome.ADOPTED, None)
     else:
         _to_placed(order, PlacementOutcome.ADOPTED)
@@ -325,25 +359,55 @@ async def _reread_cart(gateway: FoodGateway, room: GroupRoom, order: Order) -> N
         raise CartChanged()
 
 
+def _unconfirmed_earlier(order: Order) -> Order | None:
+    """An earlier attempt for this room that ended without knowing whether Swiggy took it."""
+    return (
+        Order.objects.filter(room_id=order.room_id, swiggy_status_text=UNCONFIRMED_COPY)
+        .exclude(pk=order.pk)
+        .order_by("-seq")
+        .first()
+    )
+
+
+async def _refuse_if_earlier_order_exists(
+    gateway: FoodGateway, room: GroupRoom, order: Order
+) -> None:
+    """Before the first send after an unconfirmed attempt, look that attempt up again."""
+    earlier = await sync_to_async(_unconfirmed_earlier)(order)
+    if earlier is None:
+        return
+    found = await _lookup(gateway, room, earlier)
+    if found.outcome != "absent":
+        await sync_to_async(_close_unsent)(order)
+        raise SwiggyOrderUnconfirmed()
+
+
 async def place(user: User, code: str, token: str) -> tuple[int, dict[str, Any]]:
     """Returns (HTTP status, body): 201 placed, 202 pending payment or still checking."""
     room, order = await sync_to_async(_begin)(user, code, token)
     gateway = rooms.host_gateway(room)
     await _reread_cart(gateway, room, order)
+    await _refuse_if_earlier_order_exists(gateway, room, order)
     method: PlaceMethod = "Cash" if order.payment_method == PaymentMethod.COD else "UPI"
     while True:
-        await sync_to_async(_mark_sending)(order)
+        if not await sync_to_async(_mark_sending)(order):
+            raise RoomStateConflict()
         try:
             result = await gateway.place(room.address_id, method)
-        except DEFINITE as exc:
-            changed = getattr(exc, "reason", "") == "cart_changed"
-            target = RoomStatus.CART_CHANGED if changed else RoomStatus.FAILED
-            await sync_to_async(_close)(order, target, PlacementOutcome.REJECTED)
-            if changed:
-                raise CartChanged() from None
-            raise
-        except Exception as exc:  # timeout, 5xx, lost auth: the order may exist
-            logger.warning("placement.ambiguous", error_class=type(exc).__name__)
+        except Exception as exc:
+            # A failed refresh after a 401 mid-send may hide a created order.
+            lost_auth = isinstance(exc, SwiggyReauthRequired) and not isinstance(
+                exc, SwiggySessionRevoked
+            )
+            if flows.is_ambiguous_failure(exc) or lost_auth or not isinstance(exc, SwiggyError):
+                logger.warning("placement.ambiguous", error_class=type(exc).__name__)
+            else:  # Swiggy did not take the order
+                changed = getattr(exc, "reason", "") == "cart_changed"
+                target = RoomStatus.CART_CHANGED if changed else RoomStatus.FAILED
+                await sync_to_async(_close)(order, target, PlacementOutcome.REJECTED)
+                if changed:
+                    raise CartChanged() from None
+                raise
         else:
             if result.status.upper() in REJECTED_STATUSES:
                 await sync_to_async(_close)(order, RoomStatus.FAILED, PlacementOutcome.REJECTED)
@@ -352,15 +416,15 @@ async def place(user: User, code: str, token: str) -> tuple[int, dict[str, Any]]
                 await sync_to_async(_accept)(order, result)
                 break
         # Ambiguous. After a second ambiguous send there is no further lookup or send here.
-        if order.send_count >= 2:
+        if order.send_count >= flows.MAX_SENDS:
             await sync_to_async(_mark_unknown)(order)
             break
         await sleep(retry_delay())
-        matches = await _lookup(gateway, room, order)
-        if matches is not None and len(matches) == 1:
-            await sync_to_async(_adopt)(order, matches[0])
+        found = await _lookup(gateway, room, order)
+        if found.order is not None:
+            await sync_to_async(_adopt)(order, found.order)
             break
-        if matches is None or matches:
+        if found.outcome != "absent":
             await sync_to_async(_mark_unknown)(order)
             break
         # Definitely absent: exactly one re-send.
@@ -397,15 +461,15 @@ async def reconcile(order_id: UUID, *, force: bool = False) -> None:
     room = order.room
     try:
         if order.send_count == 0:
-            await sync_to_async(_close)(order, RoomStatus.SYNCED, PlacementOutcome.REJECTED)
+            await sync_to_async(_close_unsent)(order)
             return
-        matches: list[food.FoodOrder] | None = None
+        found: food.FoodOrder | None = None
         try:
-            matches = await _lookup(rooms.host_gateway(room), room, order)
+            found = (await _lookup(rooms.host_gateway(room), room, order)).order
         except Exception as exc:  # host disconnected: keep waiting for the deadline
             logger.warning("placement.reconcile_failed", error_class=type(exc).__name__)
-        if matches is not None and len(matches) == 1:
-            await sync_to_async(_adopt)(order, matches[0])
+        if found is not None:
+            await sync_to_async(_adopt)(order, found)
         elif order.reconcile_until and timezone.now() >= order.reconcile_until:
             await sync_to_async(_close)(
                 order, RoomStatus.FAILED, PlacementOutcome.REJECTED, UNCONFIRMED_COPY

@@ -27,7 +27,7 @@ def test_seed_creates_demo_data_and_is_idempotent(settings) -> None:
         User.objects.count(),
         Role.objects.count(),
     )
-    assert snapshot == (1, 3, 1, 6, 30, 8, 2)
+    assert snapshot == (1, 3, 2, 6, 30, 9, 3)  # includes the fest court and volunteer
     call_command("seed_demo")
     again = (
         Campus.objects.count(),
@@ -39,7 +39,7 @@ def test_seed_creates_demo_data_and_is_idempotent(settings) -> None:
         Role.objects.count(),
     )
     assert again == snapshot
-    pickup = PickupPoint.objects.get()
+    pickup = PickupPoint.objects.exclude(name="Fest food court").get()
     assert pickup.gate.number == 1 and pickup.gate.campus_id == pickup.campus_id
 
 
@@ -62,6 +62,7 @@ def test_demo_users_use_example_edu_and_marshals_have_role(settings) -> None:
     assert set(Role.objects.values_list("user__email", flat=True)) == {
         "marshal1@example.edu",
         "marshal2@example.edu",
+        "volunteer1@example.edu",
     }
     assert all(not u.has_usable_password() for u in User.objects.all())
 

@@ -88,6 +88,7 @@ def _cancel_hosted(user: User) -> list[GroupRoom]:
     synced: list[GroupRoom] = []
     hosted = GroupRoom.objects.filter(host=user, status__in=rooms.CANCELLABLE)
     for room in hosted:
+        owns_cart = rooms.holds_own_cart(room)
 
         def reason(r: GroupRoom) -> None:
             r.cancel_reason = "account_deleted"
@@ -102,7 +103,7 @@ def _cancel_hosted(user: User) -> list[GroupRoom]:
             )
         except RoomStateConflict:
             continue
-        if room.synced_at is not None:
+        if owns_cart:
             synced.append(room)
     GroupRoom.objects.filter(host=user).update(host_vpa_ct=None)
     return synced

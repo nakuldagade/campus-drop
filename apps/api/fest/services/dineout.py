@@ -283,6 +283,8 @@ async def _lookup(mcp: SwiggyMcp, order_id: str) -> str | None:
         return DineoutStatus.CONFIRMED
     if found.state == "cancelled":
         return DineoutStatus.CANCELLED
+    if found.state in {"failed", "rejected"}:
+        return DineoutStatus.FAILED
     return None
 
 
@@ -307,6 +309,9 @@ async def _send(mcp: SwiggyMcp, booking: DineoutBooking, lat: float, lng: float)
         await finish(booking.pk, DineoutStatus.PLACING, DineoutStatus.UNKNOWN)
         return
     order_id = result.order_id or ""
+    if str(getattr(result, "status", "") or "").upper() in {"FAILED", "REJECTED", "CANCELLED"}:
+        await finish(booking.pk, DineoutStatus.PLACING, DineoutStatus.FAILED, order_id)
+        return
     looked_up = await _lookup(mcp, order_id) if order_id else None
     status = looked_up or (
         DineoutStatus.CONFIRMED if result.outcome == "confirmed" else DineoutStatus.UNKNOWN

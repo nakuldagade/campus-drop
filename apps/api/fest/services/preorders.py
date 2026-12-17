@@ -58,7 +58,7 @@ def vendors(slug: str | None) -> dict[str, Any]:
         return {"label": LABEL, "vendors": [], "slots": []}
     rows = event.vendors.prefetch_related("items").order_by("name")
     slots = (
-        event.slots.filter(starts_at__gt=timezone.now())
+        event.slots.filter(ends_at__gt=timezone.now())  # running slots too: marshals need them
         .select_related("pickup_point__gate")
         .order_by("starts_at")
     )

@@ -230,7 +230,7 @@ def test_plan_price_uses_default_variations_and_stock_rules() -> None:
             {"group_id": "g", "variations": [{"id": "a", "price": 10, "default": 1, "inStock": 1}]}
         ],
     }
-    assert menu_parse.plan_price_paise(grouped) == 30_900
+    assert menu_parse.plan_price_paise(grouped) is None  # the rooms service cannot order it
     no_default = {**base, "variations": [{"id": "v", "groupId": "g", "inStock": 1}]}
     oos_default = {**base, "variations": [{"id": "v", "groupId": "g", "default": 1}]}
     needs_addon = {**base, "addons": [{"groupId": "x", "minAddons": 1, "choices": []}]}

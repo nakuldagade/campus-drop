@@ -46,6 +46,7 @@ PAY_COPY = "Complete the UPI payment to confirm your booking."
 CONFIRMED_WORDS = frozenset({"CONFIRMED", "BOOKED", "SUCCESS"})
 REJECTED_WORDS = frozenset({"FAILED", "REJECTED", "CANCELLED"})
 BLOCKING = (ScenesStatus.PLACING, ScenesStatus.PENDING_PAYMENT, ScenesStatus.UNKNOWN)
+DUPLICATES = (*BLOCKING, ScenesStatus.CONFIRMED)  # a confirmed show is never booked twice
 PAYMENT_MESSAGES = {
     "pending": "Waiting for your UPI payment.",
     "paid": "Payment received. Booking confirmed.",
@@ -161,13 +162,14 @@ async def event(user: User, event_id: str) -> dict[str, Any]:
 # ------------------------------------------------------------------------------ cart and confirm
 def _refuse_duplicate(user: User, show_id: str, exclude: UUID | None = None) -> None:
     """A show that may already be booked (in flight, unpaid or unknown) is never sent again."""
-    found = ScenesOrder.objects.filter(user=user, show_id=show_id, status__in=BLOCKING)
+    found = ScenesOrder.objects.filter(user=user, show_id=show_id, status__in=DUPLICATES)
     if exclude is not None:
         found = found.exclude(pk=exclude)
     other = found.first()
     if other is None:
         return
-    error = AlreadyBooked if other.status == ScenesStatus.PENDING_PAYMENT else BookingInProgress
+    booked = other.status in (ScenesStatus.PENDING_PAYMENT, ScenesStatus.CONFIRMED)
+    error = AlreadyBooked if booked else BookingInProgress
     raise error(extra={"booking_id": str(other.pk)})
 
 

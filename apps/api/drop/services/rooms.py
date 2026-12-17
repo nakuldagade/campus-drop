@@ -430,6 +430,17 @@ CANCELLABLE = frozenset(
 )
 
 
+def holds_own_cart(room: GroupRoom) -> bool:
+    """True if the host's Swiggy cart can only be this room's, so flushing it is safe."""
+    if room.synced_at is None or room.status in {RoomStatus.CART_CHANGED, RoomStatus.FAILED}:
+        return False
+    return not (
+        GroupRoom.objects.filter(host_id=room.host_id, status__in=state.CART_HOLDING)
+        .exclude(pk=room.pk)
+        .exists()
+    )
+
+
 def _cancel(user: User, code: str) -> tuple[GroupRoom, bool]:
     room, _ = _host_room(user, code)
     if room.status not in CANCELLABLE:
@@ -438,13 +449,15 @@ def _cancel(user: User, code: str) -> tuple[GroupRoom, bool]:
             extra={"current_status": room.status, "version": room.version},
         )
 
+    owns_cart = holds_own_cart(room)
+
     def reason(r: GroupRoom) -> None:
         r.cancel_reason = "host"
 
     state.transition(
         room.pk, to=RoomStatus.CANCELLED, expected_from=CANCELLABLE, actor="host", mutate=reason
     )
-    return room, room.synced_at is not None
+    return room, owns_cart
 
 
 async def cancel_room(user: User, code: str) -> dict[str, Any]:

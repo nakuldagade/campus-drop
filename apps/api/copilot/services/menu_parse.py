@@ -37,8 +37,10 @@ def _price(value: Any) -> int:
 
 def _groups(item: dict[str, Any]) -> list[list[dict[str, Any]]] | None:
     """Variation groups as lists of choices. None when the shape is unusable."""
+    if item.get("variantsV2") or item.get("variants_v2"):
+        return None  # the rooms service cannot order these (MenuItem.orderable)
     groups: dict[str, list[dict[str, Any]]] = {}
-    for field in ("variantsV2", "variants_v2", "variations"):
+    for field in ("variations",):
         raw = item.get(field)
         if not isinstance(raw, list):
             continue

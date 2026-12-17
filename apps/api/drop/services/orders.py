@@ -71,7 +71,8 @@ def _view(user: User, order_id: UUID) -> dict[str, Any]:
         "swiggy_order_ref": order.swiggy_order_id[-6:]
         if member.is_host and order.swiggy_order_id
         else None,
-        "payment": payment_out(order),
+        # The UPI bridge link is the host's alone.
+        "payment": payment_out(order) if member.is_host else None,
         "checking": order.is_current and room.status == RoomStatus.PLACING,
         "powered_by_swiggy": True,
     }
@@ -130,7 +131,10 @@ def get_split(user: User, order_id: UUID) -> dict[str, Any]:
                 "marked_paid_at": e.marked_paid_at,
                 "confirmed_at": e.confirmed_at,
                 "upi_link": upi_link(vpa, payee, e.amount_due_paise, short_ref(room.pk))
-                if vpa and e.member_id == me.pk and not e.member.is_host
+                if vpa
+                and e.member_id == me.pk
+                and not e.member.is_host
+                and room.status != RoomStatus.CANCELLED
                 else None,
             }
             for e in entries
@@ -140,6 +144,11 @@ def get_split(user: User, order_id: UUID) -> dict[str, Any]:
 
 def mark_paid(user: User, order_id: UUID, member_id: UUID) -> dict[str, Any]:
     order, me = _ready(user, order_id)
+    if order.room.status == RoomStatus.CANCELLED:
+        raise RoomStateConflict(
+            "This order was cancelled. Nothing is owed.",
+            extra={"current_status": order.room.status, "version": order.room.version},
+        )
     if member_id != me.pk and not me.is_host:
         raise HostOnly("Only the host can update someone else's share.")
     with transaction.atomic():

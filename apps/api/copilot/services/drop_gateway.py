@@ -65,6 +65,8 @@ class DropGateway(Protocol):
 
     async def join_room(self, user: User, code: str) -> RoomRef: ...
 
+    async def cancel_room(self, user: User, room: RoomRef) -> None: ...
+
     async def add_line(self, user: User, room: RoomRef, *, menu_item_id: str) -> None:
         """Add quantity 1 to my lines (menu-cache price, orderability, cap, version bump)."""
         ...
@@ -113,6 +115,9 @@ class PendingDropGateway:
     async def join_room(self, user: User, code: str) -> RoomRef:
         raise ScheduleNotAllowed("drops_unavailable")
 
+    async def cancel_room(self, user: User, room: RoomRef) -> None:
+        raise ScheduleNotAllowed("drops_unavailable")
+
     async def add_line(self, user: User, room: RoomRef, *, menu_item_id: str) -> None:
         raise ScheduleNotAllowed("drops_unavailable")
 
@@ -149,9 +154,16 @@ class RoomsServiceGateway:
     async def joinable_rooms(self, user: User, drop: DropRef, restaurant_id: str) -> list[RoomRef]:
         group_room = apps.get_model("drop", "GroupRoom")
 
+        section_id = user.section_id
+        if section_id is None:
+            return []
+
         def query() -> list[RoomRef]:
             rows = group_room.objects.filter(
-                drop_id=uuid.UUID(drop.id), restaurant_id=restaurant_id, status="DRAFT"
+                drop_id=uuid.UUID(drop.id),
+                restaurant_id=restaurant_id,
+                status="DRAFT",
+                host__section_id=section_id,  # never auto-join a stranger's room
             ).values_list("pk", "invite_code")
             return [RoomRef(str(pk), code) for pk, code in rows]
 
@@ -174,6 +186,9 @@ class RoomsServiceGateway:
     async def join_room(self, user: User, code: str) -> RoomRef:
         state = await sync_to_async(rooms.join_room)(user, code)
         return RoomRef(str(state["id"]), str(state["code"]))
+
+    async def cancel_room(self, user: User, room: RoomRef) -> None:
+        await rooms.cancel_room(user, room.code)
 
     async def add_line(self, user: User, room: RoomRef, *, menu_item_id: str) -> None:
         """Keep my existing lines and add one of this item (one retry on a version race)."""

@@ -91,7 +91,12 @@ async def schedule_lunch(
             user, drop, restaurant_id=item.restaurant_id, address_id=plan.lunch_address_id
         )
         created = True
-    await gw.add_line(user, room, menu_item_id=item.menu_item_id)
+    try:
+        await gw.add_line(user, room, menu_item_id=item.menu_item_id)
+    except Exception:
+        if created:  # do not leave an empty room blocking the host's drop
+            await gw.cancel_room(user, room)
+        raise
     item = await sync_to_async(_mark)(item, room)
     can = await sync_to_async(plans.can_schedule)(user, plan, item)
     return {

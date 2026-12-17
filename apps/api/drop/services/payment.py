@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from drop.errors import HostOnly, PaymentNotPending, RoomStateConflict
 from drop.models import Order, PaymentMethod, PaymentState, RoomStatus
-from drop.services import orders, rooms, state
+from drop.services import orders, placement, rooms, state
 from drop.services.payment_out import payment_out
 from drop.services.placed import mark_placed, wipe_payment_echo
 from swiggy.errors import SwiggyError
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 logger = structlog.get_logger(__name__)
 
 UNRESOLVED_RECHECK = timedelta(seconds=30)
+FAILED_CONFIRM = frozenset({"FAILED", "REJECTED", "CANCELLED"})
 TERMINAL = frozenset(
     {
         PaymentState.PAID,
@@ -133,6 +134,17 @@ async def _confirm_once(order: Order, handles: PaymentHandles) -> bool:
     return True
 
 
+async def _confirm_paid(order: Order, handles: PaymentHandles) -> bool:
+    """True only if Swiggy accepted the confirmation of a paid order."""
+    await sync_to_async(_claim_confirm)(order)
+    try:
+        confirmed = await rooms.host_gateway(order.room).confirm(handles)
+    except SwiggyError as exc:
+        logger.warning("payment.confirm_failed", error_class=type(exc).__name__)
+        return False
+    return confirmed.confirmed is not False and confirmed.status.upper() not in FAILED_CONFIRM
+
+
 async def _check(order: Order) -> None:
     handles = PaymentHandles(
         server="food",
@@ -146,9 +158,9 @@ async def _check(order: Order) -> None:
     result = await rooms.host_gateway(order.room).check_payment(handles)
     status = result.state
     if status == "paid":
-        if result.requires_confirmation:
-            await _confirm_once(order, handles)
-        await sync_to_async(_placed)(order)
+        # Placed only once confirmation succeeds; confirm_order is idempotent on live (ADR 0016).
+        if not result.requires_confirmation or await _confirm_paid(order, handles):
+            await sync_to_async(_placed)(order)
     elif status in CLOSED:
         await sync_to_async(_closed)(order, *CLOSED[status])
     elif order.payment_state != PaymentState.UNRESOLVED:
@@ -163,8 +175,13 @@ async def _check_adopted(order: Order) -> None:
     """An adopted UPI order has no payment handles: watch it in get_food_orders instead."""
     found = await rooms.host_gateway(order.room).active_orders(order.room.address_id)
     for item in found.orders:
-        if item.order_id == order.swiggy_order_id and not item.looks_payment_pending:
+        if item.order_id != order.swiggy_order_id or item.looks_payment_pending:
+            continue
+        status = (item.status or "").strip().upper()
+        if status in placement.CONFIRMED_STATUSES:
             await sync_to_async(_placed)(order)
+        elif status in placement.REJECTED_STATUSES:
+            await sync_to_async(_closed)(order, *CLOSED["failed"])
 
 
 def _response(order_id: UUID) -> dict[str, Any]:
