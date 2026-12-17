@@ -18,6 +18,7 @@ MCP_MODE = env.str("MCP_MODE")
 FERNET_KEYS = env.list("FERNET_KEYS")
 HASH_PEPPER = env.str("HASH_PEPPER")
 CONFIRMATION_TOKEN_SECRET = env.str("CONFIRMATION_TOKEN_SECRET")
+FEST_PASS_SIGNING_KEYS = env.list("FEST_PASS_SIGNING_KEYS")
 # DATABASE_URL must be set explicitly (base falls back to a local URL for dev and test only).
 DATABASES["default"] = build_database(
     env.str("DIRECT_DATABASE_URL" if DB_USE_DIRECT else "DATABASE_URL"),

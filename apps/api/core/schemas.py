@@ -14,7 +14,7 @@ from pydantic import ConfigDict, Field, field_validator
 from core.services.emails import is_valid_email, normalize_email
 
 DietPreferenceName = Literal["veg", "jain", "eggetarian", "non_veg", "high_protein"]
-RoleNameLiteral = Literal["marshal", "admin"]
+RoleNameLiteral = Literal["marshal", "admin", "volunteer"]
 _BASE_DIETS = {"veg", "jain", "eggetarian", "non_veg"}
 
 
@@ -238,6 +238,48 @@ class ExportCopilot(Schema):
     messages: list[ExportCopilotMessage]
 
 
+class ExportFestPass(Schema):
+    event_slug: str
+    short_code: str
+    issued_at: datetime
+    checked_in_at: datetime | None
+    revoked_at: datetime | None
+
+
+class ExportFestPreorder(Schema):
+    vendor: str
+    status: str
+    total_paise: int
+    created_at: datetime
+    collected_at: datetime | None
+    items: list[str]
+
+
+class ExportDineoutBooking(Schema):
+    restaurant_name: str
+    status: str
+    date: date
+    display_time: str
+    guest_count: int
+    created_at: datetime
+
+
+class ExportScenesOrder(Schema):
+    event_title: str
+    status: str
+    show_time_ist: str
+    guest_count: int
+    amount_paise: int
+    created_at: datetime
+
+
+class ExportFest(Schema):
+    passes: list[ExportFestPass]
+    preorders: list[ExportFestPreorder]
+    dineout_bookings: list[ExportDineoutBooking]
+    scenes_orders: list[ExportScenesOrder]
+
+
 class ExportOut(Schema):
     export_version: Literal["1"]
     generated_at: datetime
@@ -249,6 +291,7 @@ class ExportOut(Schema):
     audit_events: list[ExportAuditEvent]
     drop: ExportDrop | None = None
     copilot: ExportCopilot | None = None
+    fest: ExportFest | None = None
     swiggy_data_note: str
 
 

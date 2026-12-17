@@ -84,6 +84,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 class RoleName(models.TextChoices):
     MARSHAL = "marshal"
     ADMIN = "admin"
+    VOLUNTEER = "volunteer"
 
 
 class Role(models.Model):

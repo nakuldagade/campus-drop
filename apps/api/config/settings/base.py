@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "campus",
     "drop",
     "copilot",
+    "fest",
 ]
 
 MIDDLEWARE = [
@@ -189,3 +190,12 @@ PAYMENT_POLL_MIN_MS: int = max(env.int("PAYMENT_POLL_MIN_MS", default=5000), 500
 PAYMENT_WALL_CLOCK_CAP_SECONDS: int = env.int("PAYMENT_WALL_CLOCK_CAP_SECONDS", default=300)
 TRACK_POLL_MIN_SECONDS: int = max(env.int("TRACK_POLL_MIN_SECONDS", default=10), 10)
 PLACEMENT_RECONCILE_WINDOW_SECONDS: int = env.int("PLACEMENT_RECONCILE_WINDOW_SECONDS", default=600)
+
+# ---- M3 Fest Mode (docs/api-contract-m3.md section 5) -----------------------------------------
+# "kid:<b64url 32-byte Ed25519 seed>,..." first is active, the rest verify only (ADR 0020).
+FEST_PASS_SIGNING_KEYS: list[str] = env.list("FEST_PASS_SIGNING_KEYS", default=[])
+FEST_PASS_VALID_GRACE_HOURS: int = env.int("FEST_PASS_VALID_GRACE_HOURS", default=6)
+FEST_PREORDER_SLOT_CUTOFF_MIN: int = env.int("FEST_PREORDER_SLOT_CUTOFF_MIN", default=15)
+FEST_MAX_ACTIVE_PREORDERS: int = env.int("FEST_MAX_ACTIVE_PREORDERS", default=3)
+DINEOUT_MAX_GUESTS: int = min(env.int("DINEOUT_MAX_GUESTS", default=10), 20)
+SCENES_MAX_GUESTS: int = min(env.int("SCENES_MAX_GUESTS", default=10), 20)

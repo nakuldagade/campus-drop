@@ -19,6 +19,8 @@ SWIGGY_MCP_BASE = "http://localhost:8765"
 COLLEGE_EMAIL_DOMAINS = ["svkmmumbai.onmicrosoft.com"]  # pinned: tests never depend on .env
 FERNET_KEYS = env.list("FERNET_KEYS", default=[])
 HASH_PEPPER = "test-pepper"
+# Throwaway key, fresh per run: never a real signing key.
+FEST_PASS_SIGNING_KEYS = [f"test1:{secrets.token_urlsafe(32)}"]
 CONFIRMATION_TOKEN_SECRET = "test-confirmation-secret"  # noqa: S105
 
 _RUN_ID = env.str("TEST_RUN_ID", default=secrets.token_hex(4))

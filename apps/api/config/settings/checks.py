@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 from cryptography.fernet import Fernet, MultiFernet
 from django.core.exceptions import ImproperlyConfigured
 
+from fest.services.keyformat import parse_signing_keys
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -35,6 +37,14 @@ def validate_production(cfg: Mapping[str, Any]) -> None:
         MultiFernet([Fernet(k) for k in keys])
     except (ValueError, TypeError) as exc:
         raise ImproperlyConfigured("FERNET_KEYS contains a malformed Fernet key.") from exc
+    try:
+        keys_ok = bool(parse_signing_keys(cfg.get("FEST_PASS_SIGNING_KEYS") or []))
+    except ValueError:
+        keys_ok = False
+    if not keys_ok:
+        raise ImproperlyConfigured(
+            "FEST_PASS_SIGNING_KEYS needs kid:base64url-32-byte-seed entries (fest_keygen)."
+        )
     if cfg.get("EMAIL_BACKEND") in BAD_EMAIL_BACKENDS:
         raise ImproperlyConfigured("EMAIL_BACKEND must be a real transport (SMTP) in production.")
     if cfg.get("DEFAULT_FROM_EMAIL") == PLACEHOLDER_FROM:

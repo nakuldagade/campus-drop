@@ -13,6 +13,7 @@ GOOD: dict[str, Any] = {
     "SWIGGY_OAUTH_REDIRECT_URI": "https://api.example.com/cb",
     "MCP_MODE": "live",
     "FERNET_KEYS": [Fernet.generate_key().decode()],
+    "FEST_PASS_SIGNING_KEYS": ["k1:" + "A" * 43],
     "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
     "DEFAULT_FROM_EMAIL": "campus@example.com",
 }
@@ -34,6 +35,8 @@ def test_good_config_passes() -> None:
         ("MCP_MODE", "maybe"),
         ("FERNET_KEYS", []),
         ("FERNET_KEYS", ["not-a-fernet-key"]),
+        ("FEST_PASS_SIGNING_KEYS", []),
+        ("FEST_PASS_SIGNING_KEYS", ["k1:tooshort"]),
         ("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"),
         ("EMAIL_BACKEND", "django.core.mail.backends.locmem.EmailBackend"),
         ("DEFAULT_FROM_EMAIL", "noreply@localhost"),
