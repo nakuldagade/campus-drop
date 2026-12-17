@@ -54,8 +54,17 @@
 - From the design review, still open: cart bar style, landing icons, two loading layouts, rating pill.
 - To verify live: `get_food_orders` and `check_payment_status` field names, `client_id` on refresh, confirm and cart tools being safe to retry, Dineout and Scenes response fields.
 
-### Next
-1. Run the journeys against the real API with the fake MCP.
-2. One full test run with coverage.
-3. M4 hardening, then the human-run live COD order.
+### End-to-end run against the fake MCP (2026-12-18, partial)
+Real web app, API and fake Swiggy server together. This replaces the "NOT RUN" row above.
+- Passed: sign-in, Swiggy connect, room create, join, lock, sync, COD placement, pay-back confirm.
+- Not run: marshal handover, UPI, Copilot, Fest pass and pre-order, table and event booking.
+- Fixed (merged in PR 1): demo emails rejected by the dev sign-in form; CORS blocked
+  `Idempotency-Key`; database connections exhausted (ADR 0024); no redirect after placing;
+  a host locking the room could drop their own last add.
+- CI passes on GitHub, including the whole API test suite in one run.
+- Open: the Django admin has no static file serving in production.
 
+### Next
+1. Finish the end-to-end journeys listed as not run.
+2. M4 hardening (includes admin static files).
+3. Human-run live COD order.
