@@ -1,3 +1,4 @@
+import { linkButtonClass } from "@/components/ui/button";
 import { ShieldAlert } from "lucide-react";
 import { Link } from "react-router";
 import { EmptyState } from "@/components/EmptyState";
@@ -26,6 +27,11 @@ export function MarshalPage() {
         icon={ShieldAlert}
         title="Marshals only"
         description="This console is for pickup-point marshals. Ask an admin to give you the role."
+        action={
+          <Link to="/drop" className={linkButtonClass("secondary")}>
+            Back to Drop
+          </Link>
+        }
       />
     );
   return (

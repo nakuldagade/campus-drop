@@ -41,8 +41,27 @@ export function OrderPage() {
     );
   if (order.isError) {
     if (isApiError(order.error) && order.error.slug === "not-found")
-      return <EmptyState title="Order not found" description="It may belong to another account." />;
-    return <ErrorState error={order.error} onRetry={() => void order.refetch()} />;
+      return (
+        <EmptyState
+          title="Order not found"
+          description="It may belong to another account."
+          action={
+            <Link to="/drop" className={linkButtonClass("secondary")}>
+              Back to Drop
+            </Link>
+          }
+        />
+      );
+    return (
+      <div>
+        <ErrorState error={order.error} onRetry={() => void order.refetch()} />
+        <p className="px-4">
+          <Link to="/drop" className={linkButtonClass("secondary")}>
+            Back to Drop
+          </Link>
+        </p>
+      </div>
+    );
   }
 
   const o = order.data;

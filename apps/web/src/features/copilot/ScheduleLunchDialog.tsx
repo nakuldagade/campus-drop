@@ -1,3 +1,4 @@
+import { PoweredBySwiggy } from "@/components/PoweredBySwiggy";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { InlineError } from "@/components/InlineError";
@@ -75,6 +76,7 @@ export function ScheduleLunchDialog({ planId, item }: { planId: string; item: Pl
           is ordered now. You confirm and pay at cut-off.
         </AlertDialogDescription>
         <div className="mt-3 space-y-3">
+          <PoweredBySwiggy compact />
           {needsAck ? (
             <>
               <p className="text-sm text-ink">

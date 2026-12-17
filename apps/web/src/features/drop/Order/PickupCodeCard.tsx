@@ -20,8 +20,7 @@ export function PickupCodeCard({ order }: { order: OrderOut }) {
         <p className="text-sm text-ink-2">Your code isn't available. Ask the host.</p>
       )}
       <p className="text-sm text-ink-2">
-        Show this to the marshal at {point.name} (gate {point.gate_number}) around{" "}
-        {formatTimeIST(drop.delivery_target)}.
+        Show this to the marshal at {point.name} around {formatTimeIST(drop.delivery_target)}.
       </p>
     </Card>
   );

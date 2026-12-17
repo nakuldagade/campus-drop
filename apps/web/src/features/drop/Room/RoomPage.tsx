@@ -1,3 +1,4 @@
+import { PoweredBySwiggy } from "@/components/PoweredBySwiggy";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
@@ -59,6 +60,7 @@ function JoinCard({ preview, code }: { preview: RoomPreview; code: string }) {
         <p className="text-sm text-ink-2">
           You do not need a Swiggy account to join and add items.
         </p>
+        <PoweredBySwiggy compact />
       </Card>
       {preview.joinable ? (
         <Button block disabled={join.isPending} onClick={() => join.mutate()}>
@@ -96,8 +98,6 @@ function RoomView({ initial }: { initial: RoomState }) {
     isApiError(editor.error) && editor.error.slug === "cart-cap-exceeded" ? editor.error : null;
   const capTotal = capErr?.extraNumber("total_paise");
   const capPaise = capErr?.extraNumber("cap_paise") ?? room.estimate.cap_paise;
-  const total = capTotal ?? room.estimate.items_total_paise;
-  const ratio = capTotal ? Math.ceil((capTotal / capPaise) * 10_000) : room.estimate.cap_ratio_bp;
   const canSplit = !room.me.is_host && editable;
   const otherErr = capErr ? null : editor.error;
 
@@ -137,9 +137,10 @@ function RoomView({ initial }: { initial: RoomState }) {
       <Card className="space-y-3">
         <h2 className="text-lg text-ink">Cart limit</h2>
         <CapMeter
-          itemsTotalPaise={total}
+          itemsTotalPaise={room.estimate.items_total_paise}
+          rejectedTotalPaise={capTotal}
           capPaise={capPaise}
-          ratioBp={ratio}
+          ratioBp={room.estimate.cap_ratio_bp}
           onSplit={canSplit ? () => setSplitOpen(true) : undefined}
         />
         {capErr && !canSplit ? (
@@ -222,7 +223,16 @@ export function RoomPage() {
           }
         />
       );
-    return <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />;
+    return (
+      <div>
+        <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
+        <p className="px-4">
+          <Link to="/drop" className={linkButtonClass("secondary")}>
+            Back to Drop
+          </Link>
+        </p>
+      </div>
+    );
   }
   const { preview: p, state } = preview.data;
   return state ? <RoomView initial={state} /> : <JoinCard preview={p} code={p.code} />;

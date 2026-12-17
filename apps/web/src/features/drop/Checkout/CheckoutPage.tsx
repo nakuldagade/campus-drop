@@ -52,7 +52,16 @@ export function CheckoutPage() {
       </LoadingRegion>
     );
   if (state.isError || !room)
-    return <ErrorState error={state.error} onRetry={() => void state.refetch()} />;
+    return (
+      <div>
+        <ErrorState error={state.error} onRetry={() => void state.refetch()} />
+        <p className="px-4">
+          <Link to="/drop" className={linkButtonClass("secondary")}>
+            Back to Drop
+          </Link>
+        </p>
+      </div>
+    );
 
   const back = (
     <Link

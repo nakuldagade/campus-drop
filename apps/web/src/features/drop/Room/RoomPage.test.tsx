@@ -141,7 +141,7 @@ describe("RoomPage", () => {
     await waitFor(() =>
       expect(screen.getByTestId("cap-meter")).toHaveAttribute("data-state", "blocked"),
     );
-    expect(screen.getByTestId("cap-meter")).toHaveTextContent("₹1,050 of ₹1,000");
+    expect(screen.getByTestId("cap-meter")).toHaveTextContent("it would make ₹1,050");
     await userEvent.click(screen.getByRole("button", { name: "Split into a second room" }));
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("second room");
   });

@@ -17,7 +17,7 @@ export function AlertDialogContent({
       <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-dark/60" />
       <AlertDialogPrimitive.Content
         className={cn(
-          "fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-card bg-card p-5 shadow-card sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2",
+          "fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-card bg-card p-5 shadow-card sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2",
           className,
         )}
         {...props}

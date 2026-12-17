@@ -1,3 +1,4 @@
+import { PoweredBySwiggy } from "@/components/PoweredBySwiggy";
 import { Truck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
@@ -7,7 +8,7 @@ import { LoadingRegion, Skeleton } from "@/components/Skeleton";
 import { Button, linkButtonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { formatClock } from "@/lib/format";
+import { formatClock, formatDateIST } from "@/lib/format";
 import { useRoomsMine } from "./api";
 import { STATUS_LABEL } from "./domain";
 
@@ -70,34 +71,41 @@ export function DropTab() {
           description="Start a room for your break, or open a friend's invite link."
         />
       ) : (
-        <ul className="space-y-2" aria-label="My rooms">
-          {mine.data.rooms.map((r) => (
-            <li key={r.code}>
-              <Card className="space-y-1">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-base text-ink">{r.restaurant_name}</h3>
-                  <span className="border border-ink/40 px-2 py-0.5 text-xs font-semibold text-ink">
-                    {STATUS_LABEL[r.status]}
-                  </span>
-                </div>
-                <p className="text-sm text-ink-2">
-                  {r.is_host ? "You host" : "You joined"} · break {formatClock(r.drop.break_start)}{" "}
-                  · {r.drop.date}
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Link to={`/r/${r.code}`} className={linkButtonClass("secondary")}>
-                    Open room
-                  </Link>
-                  {r.current_order_id ? (
-                    <Link to={`/orders/${r.current_order_id}`} className={linkButtonClass("ghost")}>
-                      View order
+        <>
+          <PoweredBySwiggy compact />
+          <ul className="space-y-2" aria-label="My rooms">
+            {mine.data.rooms.map((r) => (
+              <li key={r.code}>
+                <Card className="space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-base text-ink">{r.restaurant_name}</h3>
+                    <span className="border border-ink/40 px-2 py-0.5 text-xs font-semibold text-ink">
+                      {STATUS_LABEL[r.status]}
+                    </span>
+                  </div>
+                  <p className="text-sm text-ink-2">
+                    {r.is_host ? "You host" : "You joined"} · break{" "}
+                    {formatClock(r.drop.break_start)} ·{" "}
+                    {formatDateIST(`${r.drop.date}T12:00:00+05:30`)}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link to={`/r/${r.code}`} className={linkButtonClass("secondary")}>
+                      Open room
                     </Link>
-                  ) : null}
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+                    {r.current_order_id ? (
+                      <Link
+                        to={`/orders/${r.current_order_id}`}
+                        className={linkButtonClass("ghost")}
+                      >
+                        View order
+                      </Link>
+                    ) : null}
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

@@ -62,7 +62,9 @@ export function BookingsPage() {
                         >
                           <span className="block font-semibold text-ink">{b.event_title}</span>
                           <span className="block text-sm text-ink-2">
-                            {b.show_time_ist} · {b.guest_count} · {BOOKING_STATUS[b.status]}
+                            {b.show_time_ist} · {b.guest_count}{" "}
+                            {b.guest_count === 1 ? "ticket" : "tickets"} ·{" "}
+                            {BOOKING_STATUS[b.status]}
                           </span>
                         </Link>
                       </li>

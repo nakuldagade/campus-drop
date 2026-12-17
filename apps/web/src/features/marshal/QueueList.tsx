@@ -1,3 +1,4 @@
+import { PoweredBySwiggy } from "@/components/PoweredBySwiggy";
 import { PackageCheck } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -59,6 +60,7 @@ export function QueueList() {
           ))}
         </ul>
       )}
+      {orders.some((o) => o.eta_text) ? <PoweredBySwiggy compact /> : null}
     </section>
   );
 }

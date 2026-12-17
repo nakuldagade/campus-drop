@@ -9,6 +9,8 @@ interface Props {
   itemsTotalPaise: number;
   capPaise: number;
   ratioBp: number;
+  /** Total a just-rejected add would have made. The meter keeps showing the real total. */
+  rejectedTotalPaise?: number | undefined;
   /** Shown when the state is blocked and the viewer can split into a second room. */
   onSplit?: (() => void) | undefined;
 }
@@ -20,8 +22,14 @@ const TONE = {
 } as const;
 
 /** Warns at 80 % or more of the cap and blocks above 100 % (our policy; see ADR 0015). */
-export function CapMeter({ itemsTotalPaise, capPaise, ratioBp, onSplit }: Props) {
-  const state = capStateFromRatio(ratioBp);
+export function CapMeter({
+  itemsTotalPaise,
+  capPaise,
+  ratioBp,
+  rejectedTotalPaise,
+  onSplit,
+}: Props) {
+  const state = rejectedTotalPaise ? "blocked" : capStateFromRatio(ratioBp);
   const { icon: Icon, bar, text } = TONE[state];
   const width = Math.min(100, Math.round(ratioBp / 100));
   return (
@@ -42,9 +50,14 @@ export function CapMeter({ itemsTotalPaise, capPaise, ratioBp, onSplit }: Props)
         <span>
           <Money paise={itemsTotalPaise} /> of <Money paise={capPaise} /> (menu prices)
           {state === "warn" ? ". Close to the limit. Delivery fees are added at checkout." : null}
-          {state === "blocked"
-            ? ". Over the limit, so nothing more can be added. Remove items or split into a second room."
-            : null}
+          {rejectedTotalPaise ? (
+            <>
+              . Not added: it would make <Money paise={rejectedTotalPaise} />, over the limit.
+              Remove items or split into a second room.
+            </>
+          ) : state === "blocked" ? (
+            ". Over the limit, so nothing more can be added. Remove items or split into a second room."
+          ) : null}
         </span>
       </p>
       {state === "blocked" && onSplit ? (

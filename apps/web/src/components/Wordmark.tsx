@@ -10,7 +10,7 @@ export function Wordmark({ className }: { className?: string }) {
           .
         </span>
       </span>
-      <span className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-ink-2">
+      <span className="mt-0.5 text-xs font-semibold uppercase tracking-widest text-ink-2">
         by INNOVENTORS
       </span>
     </span>

@@ -131,7 +131,7 @@ export function ConfirmSheet({ code, confirmation, onClose }: Props) {
             </div>
           ) : null}
 
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="sticky -bottom-5 -mx-5 flex flex-wrap justify-end gap-2 border-t border-line bg-card px-5 py-3">
             <Button
               variant="secondary"
               onClick={onClose}

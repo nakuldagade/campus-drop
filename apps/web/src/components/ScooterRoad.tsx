@@ -43,11 +43,11 @@ export function ScooterRoad({ progress }: ScooterRoadProps) {
         <path
           d="M12 30h22l6-16h8"
           fill="none"
-          stroke="#FF5200"
+          stroke="var(--brand)"
           strokeWidth="4"
           strokeLinecap="round"
         />
-        <rect x="26" y="6" width="14" height="12" rx="3" fill="#FF5200" />
+        <rect x="26" y="6" width="14" height="12" rx="3" fill="var(--brand)" />
       </motion.svg>
     </div>
   );
