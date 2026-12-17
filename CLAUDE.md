@@ -2,6 +2,8 @@
 
 The app is named "Campus Drop by INNOVENTORS"; "Swiggy Campus" is only the pitch-deck concept name. Sign-in is limited to `@svkmmumbai.onmicrosoft.com` emails. This is a student product on Swiggy MCP (Food, Instamart, Dineout, Scenes) for Team INNOVENTORS, SVKM DJSCE, Mumbai. The full spec is in `BUILD_PROMPT.md`. This file holds the rules that apply to every task.
 
+New here: `CONTRIBUTING.md` has setup and known traps; `docs/PROGRESS.md` has the current state.
+
 ## Golden rules
 1. **The backend owns every external call**: Swiggy MCP, LLMs, email, and the database. The frontend calls only `/api/v1/*`. No secrets, tokens or `mcp.swiggy.com` URLs anywhere under `apps/web`.
 2. **Never place an order, booking or ticket without a valid signed confirmation token** that matches the items and total the user saw.
