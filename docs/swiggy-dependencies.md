@@ -31,3 +31,12 @@ Recorded so the deck does not present them as Swiggy constraints.
 | Dineout: FREE deals only in-app (M3) | ADR 0022 | Paid deals are supported by MCP. We route them to the Swiggy app to keep M3 small |
 | Item customisation (variants and addons) not supported in M1 | ADR 0015 | Supported by MCP. Deferred by us |
 | No `intentApp` mobile UPI in M1; QR bridge only | ADR 0015, 0016 | Supported by MCP |
+
+## To verify against live (lane A, 2026-12-17)
+| Item | What we do now | Verify |
+|---|---|---|
+| `client_id` on the refresh grant | Sent (OAuth 2.1 public client) | Drop it if live rejects it |
+| `get_food_orders` field names used for check-then-retry matching | `restaurantId`/`restaurantName`, `placedAt` (epoch s/ms or ISO), `orderTotal`/`totalAmount` | A human records one live response |
+| `check_payment_status` confirmation flag | `requiresConfirmation` (fake), also `requires_confirmation`/`needsConfirmation` | Live name unknown |
+| Dineout `get_payment_options` arguments | `{}` (schema provisional) | Re-record from live `tools/list` |
+

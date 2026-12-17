@@ -11,6 +11,12 @@
 
 ## Notes
 
+- 2026-12-17 (mcp-integration, lane A): fake MCP and the `swiggy/tools` wrappers aligned with the 2026-12-16 live tools and samples.
+  - Fixtures for Food, Dineout and Scenes now carry the live input schemas (per-tool `_provenance`); Instamart stays provisional. The fake is stateful per user with the lane A scenarios, `/_fake/arm`, `/_fake/reset` and a fake pay page.
+  - Wrappers: `swiggy/tools/{money,food,payments,dineout,scenes,flows}.py` (API in the swiggy-mcp-integration skill). `flows.py` holds model-free check-then-retry, payment-step and tracking-throttle helpers for Dineout/Scenes and the Copilot; Food placement uses `drop/services/placement.py`.
+  - M0 review fixes: bounded refresh under the row lock (2 attempts, 2.5 s each, 6 s budget), `client_id` sent on refresh (to verify live), fake refresh TTL, audit `error_class` fix, single-flight `tools/list`. Client merges `structuredContent` with the text JSON (live Dineout slots are structured-only). `confirm_order`, `create_cart` and `create_event_cart` are in the safe retry set.
+  - Open: live field names for `get_food_orders` (placedAt, total) and `check_payment_status` (confirm flag), Dineout `get_payment_options` args, live tracking statuses.
+
 - 2026-12-16 (architect): M1–M3 planned against the live tool contract.
   - The payment loop is now instant-check, polled at ≥ 5 s with a 5 min cap and a single `confirm_order` (ADR 0016). This supersedes the long-poll note below.
   - The ₹1,000 cap is recorded as our policy, not a Swiggy limit.
