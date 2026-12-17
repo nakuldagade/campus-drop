@@ -40,3 +40,10 @@ Recorded so the deck does not present them as Swiggy constraints.
 | `check_payment_status` confirmation flag | `requiresConfirmation` (fake), also `requires_confirmation`/`needsConfirmation` | Live name unknown |
 | Dineout `get_payment_options` arguments | `{}` (schema provisional) | Re-record from live `tools/list` |
 
+
+## Fest Mode (M3)
+| Capability | Status in the product |
+|---|---|
+| Listing Trinity on Swiggy Scenes (partner onboarding) | Labelled "Needs Swiggy integration" |
+| Campus food-court and canteen vendors on Swiggy | Our own pre-orders, labelled "Not a Swiggy order" |
+| Idempotency key or client reference on `book_table` and `place_event_order` | Without an `orderId` an ambiguous outcome stays `unknown` and is never re-sent |

@@ -84,3 +84,38 @@ The contract is `docs/api-contract-m1.md`, including section 8 (deviations from 
 - `lock_due_rooms [--sync]`: lock rooms past cut-off (rooms also lock lazily on read). Run every minute.
 - `reconcile_placements`: look up, never re-send, placements with an unknown outcome. Run every minute.
 - `purge_expired` also drops expired confirmation tokens, payment echo fields, pickup codes (24 h after handover), rooms after 90 days and drop windows after 180 days.
+
+## M3 Fest Mode (`fest` app)
+Schemas and problem types: `docs/api-contract-m3.md`. All endpoints need a session; POSTs need CSRF.
+
+| Method and path | operationId | Auth | Rate limit | Idempotency-Key |
+|---|---|---|---|---|
+| `GET fest/events/{slug}` | `fest_event_get` | auth | 60/min | |
+| `POST fest/events/{slug}/pass` | `fest_pass_register` | auth | 10/h | natural (201 new, 200 existing) |
+| `GET fest/passes/me` | `fest_passes_me` | auth | 60/min | |
+| `POST fest/passes/verify` | `fest_pass_verify` | volunteer/marshal/admin | 120/min | |
+| `GET fest/vendors` | `fest_vendors` | auth | 60/min | |
+| `POST fest/preorders` | `fest_preorder_create` | auth | 10/h | required |
+| `GET fest/preorders/me` | `fest_preorders_me` | auth | 60/min | |
+| `POST fest/preorders/{id}/cancel` | `fest_preorder_cancel` | owner, before cut-off | 10/h | |
+| `GET fest/marshal/queue?slot_id=` | `fest_marshal_queue` | marshal/admin | 60/min | |
+| `POST fest/marshal/handover` `{slot_id, code}` | `fest_marshal_handover` | marshal/admin | 30/min, 10 wrong codes per 10 min | |
+| `GET scenes/nearby` | `scenes_nearby` | auth + Swiggy | 30/min | |
+| `GET scenes/events/{id}` | `scenes_event_get` | auth + Swiggy | 30/min | |
+| `POST scenes/cart` | `scenes_cart_create` | auth + Swiggy | 10/min | optional |
+| `POST scenes/confirmation` | `scenes_confirmation` | auth | 5/min | |
+| `POST scenes/order` | `scenes_order_place` | auth + Swiggy | 5/min | required |
+| `GET scenes/orders/{id}` | `scenes_order_get` | owner | 60/min | |
+| `GET scenes/orders/{id}/payment-status` | `scenes_order_payment_status` | owner + Swiggy | 30/min (upstream at most 1 per 5 s) | |
+| `GET dineout/search?q=&offset=` | `dineout_search` | auth + Swiggy | 30/min | |
+| `GET dineout/{id}/slots?date=` | `dineout_slots` | auth + Swiggy | 30/min | |
+| `POST dineout/confirmation` | `dineout_confirmation` | auth + Swiggy | 5/min | |
+| `POST dineout/book` | `dineout_book` | auth + Swiggy | 5/min | required |
+| `GET bookings/me` | `bookings_me` | auth | 60/min | |
+
+Differences from the contract:
+- Food-court handover is at `fest/marshal/*`; `marshal/queue` and `marshal/handover` are unchanged (no `kind=fest_preorder`).
+- `POST fest/preorders/{id}/cancel` is an addition (problem `preorder-not-active`).
+- `ScenesPaymentOut` adds `upi_qr_value`, so the QR survives a reload while the payment is pending.
+- `GET me/export` adds a `fest` object. `purge_expired` covers bookings (30 days), passes and pre-orders (90 days after the event) and pickup ciphertexts (24 h after collection).
+- `manage.py fest_keygen` prints a signing-key line. `seed_demo` also seeds Trinity 2027 and `volunteer1@example.edu`.

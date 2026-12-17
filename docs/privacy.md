@@ -51,3 +51,13 @@ Menu text is untrusted. It is placed inside a fenced `<menu_data>` block with ta
 ## Logging
 
 Copilot logs carry the provider, node, latency, token counts, status and error class only. Prompts, outputs, menu text, addresses and user identifiers are never logged. Validation failures log the reason codes only.
+
+## Data inventory: Fest Mode (M3)
+| Data | Purpose | Retention |
+|---|---|---|
+| Fest pass (user, short code, check-in time and volunteer) | Entry at the gate | 90 days after the event |
+| QR payload (pass id, first name, validity; not stored) | Offline verification | Not stored |
+| Food-court pre-order and lines; encrypted pickup code | Pickup | 90 days after the event; code ciphertext 24 h after collection |
+| Dineout booking and Scenes order (venue, time, guests, amount, Swiggy order id) | Status of the user's own booking | 30 days |
+
+Dineout and Scenes receive campus coordinates only, never the user's location. All rows are in `GET me/export` and are deleted with the account.

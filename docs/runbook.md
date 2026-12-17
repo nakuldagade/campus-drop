@@ -45,3 +45,9 @@ TODO: DPDP steps, who decides, notification contacts and timelines.
 ```
 
 Check the output line `purged {...}` in the job logs; alert if the job has not run for 48 h.
+
+## Fest pass signing keys (ADR 0020)
+- `FEST_PASS_SIGNING_KEYS=kid:seed,...`: the first entry signs, the rest only verify. Generate with `uv run python manage.py fest_keygen`. Keep a backup outside the server.
+- Rotate: put the new line first and keep the old one until the fest is over.
+- Loss of every key invalidates issued QR codes; passes are re-signed on the next read after a new key is set.
+- Offline scanners cannot see revocations or scans from other devices. Reload the scanner page after rotating a key.
