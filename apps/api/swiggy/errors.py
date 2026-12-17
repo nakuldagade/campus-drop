@@ -111,28 +111,48 @@ class SwiggyToolUnavailable(SwiggyClientError):
     default_detail = "This Swiggy feature is not available for your account right now."
 
 
-# Known domain failures → user copy. Matched case-insensitively against error.message, which is
-# never shown or logged verbatim.
-_TOOL_MESSAGE_COPY: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\bclosed\b|not accepting|unserviceable", re.I), "This restaurant is closed now."),
+# Known domain failures → (reason, user copy). Matched case-insensitively against error.message,
+# which is never shown or logged verbatim. Order matters: the first match wins.
+_TOOL_MESSAGE_COPY: tuple[tuple[re.Pattern[str], str, str], ...] = (
+    (
+        re.compile(r"cart (has )?changed|cart.*(updated|modified)|price.*changed", re.I),
+        "cart_changed",
+        "Your Swiggy cart changed. Review it and confirm again.",
+    ),
+    (
+        re.compile(r"\bclosed\b|not accepting|unserviceable", re.I),
+        "restaurant_closed",
+        "This restaurant is closed now.",
+    ),
     (
         re.compile(r"minimum order|min(imum)?[ _-]?order|below minimum", re.I),
+        "min_order",
         "The cart is below the restaurant's minimum order value.",
     ),
     (
         re.compile(r"coupon.*(online|prepaid)|(online|prepaid).*coupon", re.I),
+        "coupon_online_only",
         "This coupon needs online payment, so it cannot be used with cash.",
     ),
-    (re.compile(r"out of stock|unavailable item|sold out", re.I), "An item is out of stock."),
+    (
+        re.compile(r"out of stock|unavailable item|sold out", re.I),
+        "item_out_of_stock",
+        "An item is out of stock.",
+    ),
 )
 GENERIC_TOOL_COPY = "Swiggy could not complete this request."
 
 
-def tool_copy(message: str | None) -> str:
-    for pattern, copy in _TOOL_MESSAGE_COPY:
+def tool_reason(message: str | None) -> tuple[str, str]:
+    """(reason, copy) for an upstream tool message. reason is a stable code for callers."""
+    for pattern, reason, copy in _TOOL_MESSAGE_COPY:
         if message and pattern.search(message):
-            return copy
-    return GENERIC_TOOL_COPY
+            return reason, copy
+    return "unknown", GENERIC_TOOL_COPY
+
+
+def tool_copy(message: str | None) -> str:
+    return tool_reason(message)[1]
 
 
 class SwiggyToolError(SwiggyError):
@@ -146,8 +166,54 @@ class SwiggyToolError(SwiggyError):
     def __init__(self, message: str | None = None, report_id: str | None = None) -> None:
         self.upstream_message = message  # kept in memory only; never logged or returned
         self.report_id = report_id
-        extra: dict[str, Any] = {"report_id": report_id} if report_id else {}
-        super().__init__(tool_copy(message), extra=extra)
+        self.reason, copy = tool_reason(message)
+        extra: dict[str, Any] = {"reason": self.reason}
+        if report_id:
+            extra["report_id"] = report_id
+        super().__init__(copy, extra=extra)
+
+
+class SwiggyCartChanged(SwiggyError):
+    """The Swiggy cart no longer matches what the user confirmed (items, restaurant or to_pay)."""
+
+    slug = "swiggy-cart-changed"
+    status = 409
+    title = "Cart changed"
+    default_detail = "Your Swiggy cart changed. Review it and confirm again."
+
+
+class SwiggyCartCapExceeded(SwiggyError):
+    """Our ₹1,000 product rule (not a Swiggy limit)."""
+
+    slug = "swiggy-cart-cap-exceeded"
+    status = 422
+    title = "Cart over ₹1,000"
+    default_detail = "Campus Drop orders are capped at ₹1,000. Remove something to continue."
+
+
+class SwiggyPlacementInProgress(SwiggyError):
+    slug = "swiggy-placement-in-progress"
+    status = 409
+    title = "Already placing"
+    default_detail = "This order is already being placed."
+
+
+class SwiggyOrderUnconfirmed(SwiggyError):
+    """Placement outcome unknown after an ambiguous failure; never re-sent blindly (ADR 0006)."""
+
+    slug = "swiggy-order-unconfirmed"
+    status = 503
+    title = "Checking your order"
+    default_detail = (
+        "We're checking your order with Swiggy. Check the Swiggy app before trying again."
+    )
+
+
+class SwiggyOrderNotFound(SwiggyError):
+    slug = "swiggy-order-not-found"
+    status = 404
+    title = "Order not found"
+    default_detail = "We could not find that order."
 
 
 def parse_retry_after(value: str | None, *, now: datetime | None = None) -> float:

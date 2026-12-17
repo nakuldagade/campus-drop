@@ -120,3 +120,30 @@ def test_invalid_schema_is_a_client_error() -> None:
     broken = ToolSpec(name="t", title=None, description=None, input_schema={"type": "nonsense"})
     with pytest.raises(SwiggyClientError):
         validate_arguments(broken, {})
+
+
+async def test_concurrent_misses_share_one_fetch() -> None:
+    import asyncio
+
+    reg = ToolRegistry()
+    fetches = 0
+    gate = asyncio.Event()
+
+    async def fetch() -> Sequence[ToolSpec]:
+        nonlocal fetches
+        fetches += 1
+        await gate.wait()
+        return [CART]
+
+    tasks = [asyncio.create_task(reg.get("conn-a", "food", fetch)) for _ in range(5)]
+    await asyncio.sleep(0)
+    gate.set()
+    results = await asyncio.gather(*tasks)
+    assert fetches == 1
+    assert [r.cached for r in results].count(False) == 1
+    other = await reg.get("conn-b", "food", fetch)  # other users never share a flight or entry
+    assert not other.cached
+    assert fetches == 2
+    reg.invalidate("conn-a")
+    reg.clear()
+    assert reg.peek("conn-b", "food") is None

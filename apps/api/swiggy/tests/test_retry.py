@@ -63,8 +63,10 @@ class FakeClock:
         ("apply_food_coupon", "safe"),
         ("tools/list", "safe"),
         ("create_address", "never"),
-        ("confirm_order", "never"),
-        ("create_event_cart", "never"),
+        ("confirm_order", "safe"),  # ADR 0016
+        ("create_cart", "safe"),
+        ("create_event_cart", "safe"),
+        ("report_error", "never"),
     ],
 )
 def test_retry_class_for(tool: str, cls: str) -> None:

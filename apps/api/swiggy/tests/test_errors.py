@@ -121,26 +121,35 @@ def test_parse_retry_after(value: str | None, expected: float) -> None:
 
 
 @pytest.mark.parametrize(
-    ("message", "copy"),
+    ("message", "copy", "reason"),
     [
-        ("Restaurant is closed right now", "This restaurant is closed now."),
-        ("Minimum order value not met", "The cart is below the restaurant's minimum order value."),
+        ("Restaurant is closed right now", "This restaurant is closed now.", "restaurant_closed"),
+        (
+            "Minimum order value not met",
+            "The cart is below the restaurant's minimum order value.",
+            "min_order",
+        ),
         (
             "Coupon valid only for online payment",
             "This coupon needs online payment, so it cannot be used with cash.",
+            "coupon_online_only",
         ),
-        ("Item out of stock", "An item is out of stock."),
-        ("Something odd happened", e.GENERIC_TOOL_COPY),
-        (None, e.GENERIC_TOOL_COPY),
+        ("Item out of stock", "An item is out of stock.", "item_out_of_stock"),
+        ("Something odd happened", e.GENERIC_TOOL_COPY, "unknown"),
+        (None, e.GENERIC_TOOL_COPY, "unknown"),
     ],
 )
-def test_tool_error_maps_message_to_copy_and_never_echoes(message: str | None, copy: str) -> None:
+def test_tool_error_maps_message_to_copy_and_never_echoes(
+    message: str | None, copy: str, reason: str
+) -> None:
     err = e.SwiggyToolError(message, report_id="R-1")
     assert err.detail == copy
-    assert err.extra == {"report_id": "R-1"}
+    assert err.reason == reason
+    assert err.extra == {"reason": reason, "report_id": "R-1"}
     if message and copy == e.GENERIC_TOOL_COPY:
         assert message not in err.detail
 
 
-def test_tool_error_without_report_id_has_no_extra() -> None:
-    assert e.SwiggyToolError("x").extra == {}
+def test_tool_error_without_report_id_carries_only_the_reason() -> None:
+    assert e.SwiggyToolError("x").extra == {"reason": "unknown"}
+    assert e.SwiggyToolError("The cart has changed").reason == "cart_changed"

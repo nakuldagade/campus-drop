@@ -69,6 +69,12 @@ LOGOUT_PATH = "/auth/logout"
 CLIENT_NAME = "Campus Drop by INNOVENTORS"
 DISCOVERY_TTL_SECONDS = 3600.0
 HTTP_TIMEOUT_SECONDS = 10.0
+# The refresh runs inside a row lock and inside the caller's 10 s per-call timeout, which cancels
+# the coroutine but not the worker thread. Keep the whole refresh well below that timeout so a
+# Swiggy 5xx cannot pile up locks and pooler connections: 2 attempts, 2.5 s each, 6 s in total.
+REFRESH_MAX_ATTEMPTS = 2
+REFRESH_HTTP_TIMEOUT_SECONDS = 2.5
+REFRESH_BUDGET_SECONDS = 6.0
 STATE_TTL = timedelta(minutes=10)
 REFRESH_SKEW = timedelta(seconds=60)
 # Contract: ^/(?!/)[A-Za-z0-9/_-]{0,200}$, written without look-ahead for pydantic-core.
@@ -89,10 +95,10 @@ async def run_sync[**P, R](fn: Callable[P, R], *args: P.args, **kwargs: P.kwargs
     return await sync_to_async(_call, thread_sensitive=False)()
 
 
-def http_client() -> httpx.Client:
+def http_client(timeout: float = HTTP_TIMEOUT_SECONDS) -> httpx.Client:
     """Sync client for the OAuth endpoints. Redirects are never followed."""
     return httpx.Client(
-        timeout=HTTP_TIMEOUT_SECONDS,
+        timeout=timeout,
         follow_redirects=False,
         headers={"Accept": "application/json", "User-Agent": "campus-drop-api"},
     )
@@ -369,10 +375,12 @@ def _parse_tokens(data: Any) -> TokenSet:
     )
 
 
-def _post_token(endpoint: str, body: dict[str, str]) -> TokenSet:
+def _post_token(
+    endpoint: str, body: dict[str, str], *, timeout: float = HTTP_TIMEOUT_SECONDS
+) -> TokenSet:
     """POST a JSON body to the token endpoint. Raises _TokenEndpointError or ValueError."""
     try:
-        with http_client() as client:
+        with http_client(timeout) as client:
             response = client.post(endpoint, json=body)
     except httpx.HTTPError as exc:
         raise _TokenEndpointError(None, None) from exc
@@ -482,8 +490,9 @@ def complete_authorization(
                 except vault.VaultError:
                     failure = CallbackReason.STATE_INVALID
     if failure is not None or row is None or code is None:
-        _audit("oauth.connect", ok=False, user=user, error_class=str(failure), ms=_ms(start))
-        raise CallbackError(failure or CallbackReason.STATE_INVALID)
+        reason = failure or CallbackReason.STATE_INVALID
+        _audit("oauth.connect", ok=False, user=user, error_class=reason.value, ms=_ms(start))
+        raise CallbackError(reason)
     try:
         tokens = exchange_code(row.oauth_client, code, verifier, row.redirect_uri)
     except CallbackError as exc:
@@ -533,19 +542,29 @@ def revoke_connection(connection_id: Any, reason: RevokedReason) -> None:
 def _refresh_grant(
     endpoint: str,
     refresh_token: str,
+    client_id: str,
     *,
     sleep: Callable[[float], None],
     clock: Callable[[], float],
     rng: retry.Rng,
 ) -> TokenSet:
-    """refresh_token grant with ADR 0006 backoff for 5xx/429/transport. 4xx → reauth."""
+    """refresh_token grant, bounded for use under a row lock: at most REFRESH_MAX_ATTEMPTS and
+    REFRESH_BUDGET_SECONDS in total (each POST capped at REFRESH_HTTP_TIMEOUT_SECONDS). 5xx, 429
+    and transport failures retry only when the delay plus one more POST fits; 4xx → reauth."""
     started = clock()
     attempts = 0
+    body = {
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+        # OAuth 2.1 public client; the code exchange sends it too. To verify against live.
+        "client_id": client_id,
+    }
     while True:
         attempts += 1
+        remaining = REFRESH_BUDGET_SECONDS - (clock() - started)
         try:
             return _post_token(
-                endpoint, {"grant_type": "refresh_token", "refresh_token": refresh_token}
+                endpoint, body, timeout=max(0.1, min(REFRESH_HTTP_TIMEOUT_SECONDS, remaining))
             )
         except _TokenEndpointError as exc:
             status = exc.status
@@ -556,12 +575,17 @@ def _refresh_grant(
                 if status == 429
                 else SwiggyUpstreamError()
             )
-        decision = retry.decide(
-            "safe", err, attempts_made=attempts, elapsed=clock() - started, rng=rng
-        )
-        if not decision.retry:
+        if attempts >= REFRESH_MAX_ATTEMPTS:
             raise err
-        sleep(decision.delay)
+        delay = (
+            err.retry_after
+            if isinstance(err, SwiggyRateLimited)
+            else retry.backoff_delay(attempts, rng)
+        )
+        elapsed = clock() - started
+        if elapsed + delay + REFRESH_HTTP_TIMEOUT_SECONDS > REFRESH_BUDGET_SECONDS:
+            raise err
+        sleep(delay)
 
 
 def refresh_connection(
@@ -581,8 +605,14 @@ def refresh_connection(
     start = time.monotonic()
     failure: SwiggyError | None = None
     user_id: Any = None
+    token_endpoint = discover().token_endpoint  # cached; never fetched while holding the lock
     with transaction.atomic():
-        conn = SwiggyConnection.objects.select_for_update().filter(pk=connection_id).first()
+        conn = (
+            SwiggyConnection.objects.select_for_update()
+            .select_related("oauth_client")
+            .filter(pk=connection_id)
+            .first()
+        )
         if conn is None or not conn.is_active or conn.access_token_ct is None:
             raise SwiggyNotConnected()
         user_id = conn.user_id
@@ -605,8 +635,9 @@ def refresh_connection(
             else:
                 try:
                     tokens = _refresh_grant(
-                        discover().token_endpoint,
+                        token_endpoint,
                         refresh_token,
+                        conn.oauth_client.client_id,
                         sleep=sleep,
                         clock=clock,
                         rng=rng or secrets.SystemRandom(),

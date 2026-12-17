@@ -156,9 +156,7 @@ async def open_session(
         yield client, seen
 
 
-def _payload(result: types.CallToolResult) -> Any:
-    if result.structured_content is not None:
-        return result.structured_content
+def _content_payload(result: types.CallToolResult) -> Any:
     if not result.content:
         return None
     first = result.content[0]
@@ -168,6 +166,29 @@ def _payload(result: types.CallToolResult) -> Any:
         except ValueError:
             return first.text
     return first.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+
+def _payload(result: types.CallToolResult) -> Any:
+    """structuredContent first, else the first content block.
+
+    Live (2026-12-16): Dineout get_available_slots returns only a message in the text JSON and
+    the slots in structuredContent. When both are JSON objects and differ, they are merged with
+    structuredContent winning; if the text uses the `{success, data}` envelope, the structured
+    keys are merged into `data`.
+    """
+    structured = result.structured_content
+    text = _content_payload(result)
+    if structured is None:
+        return text
+    if not isinstance(text, dict) or text == structured:
+        return structured
+    merged = dict(text)
+    data = merged.get("data")
+    if isinstance(data, dict):
+        merged["data"] = {**data, **structured}
+    else:
+        merged.update(structured)
+    return merged
 
 
 def parse_tool_result(result: types.CallToolResult) -> Any:

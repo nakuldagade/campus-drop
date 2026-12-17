@@ -30,9 +30,37 @@ def _result(
     return types.CallToolResult(content=content, structured_content=structured, is_error=is_error)
 
 
-def test_structured_content_wins() -> None:
+def test_structured_content_wins_and_merges_with_text() -> None:
     res = _result(structured={"success": True, "data": {"a": 1}}, text='{"other": 1}')
-    assert client.parse_tool_result(res) == {"success": True, "data": {"a": 1}}
+    assert client.parse_tool_result(res) == {"other": 1, "success": True, "data": {"a": 1}}
+    same = _result(structured={"a": 1}, text='{"a": 1}')
+    assert client.parse_tool_result(same) == {"a": 1}
+    not_json = _result(structured={"a": 1}, text="hello")
+    assert client.parse_tool_result(not_json) == {"a": 1}
+
+
+def test_slots_only_in_structured_content_live_dineout_shape() -> None:
+    """Live 2026-12-16: get_available_slots text JSON holds only a message."""
+    bare = _result(
+        structured={"slots": [{"slotId": 1}]},
+        text='{"restaurantId": "r", "message": "Found 1 available slot(s)"}',
+    )
+    assert client.parse_tool_result(bare) == {
+        "restaurantId": "r",
+        "message": "Found 1 available slot(s)",
+        "slots": [{"slotId": 1}],
+    }
+    enveloped = _result(
+        structured={"slots": [{"slotId": 1}]},
+        text='{"success": true, "data": {"message": "Found 1"}}',
+    )
+    assert client.parse_tool_result(enveloped) == {
+        "success": True,
+        "data": {"message": "Found 1", "slots": [{"slotId": 1}]},
+    }
+    failed = _result(structured={"slots": []}, text='{"success": false, "error": {"message": "x"}}')
+    with pytest.raises(SwiggyToolError):
+        client.parse_tool_result(failed)
 
 
 def test_first_text_block_json_then_raw_text_then_empty() -> None:

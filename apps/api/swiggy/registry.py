@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from dataclasses import dataclass, field
@@ -67,6 +68,17 @@ class ToolRegistry:
     clock: Callable[[], float] = time.monotonic
     _entries: dict[tuple[str, str], _Entry] = field(default_factory=dict)
     _mutex: threading.Lock = field(default_factory=threading.Lock)
+    # Single-flight per (connection, server): concurrent misses share one tools/list fetch.
+    # asyncio locks bind to a loop, so keep one per (loop, key).
+    _flights: dict[tuple[int, str, str], asyncio.Lock] = field(default_factory=dict)
+
+    def _flight(self, key: tuple[str, str]) -> asyncio.Lock:
+        loop_key = (id(asyncio.get_running_loop()), *key)
+        with self._mutex:
+            lock = self._flights.get(loop_key)
+            if lock is None:
+                lock = self._flights[loop_key] = asyncio.Lock()
+            return lock
 
     def peek(self, connection_id: Any, server: str) -> ServerTools | None:
         with self._mutex:
@@ -86,23 +98,31 @@ class ToolRegistry:
         key = (str(connection_id), server)
         if not refresh and (hit := self.peek(connection_id, server)) is not None:
             return ServerTools(hit.server, hit.tools, hit.fetched_at, cached=True)
-        specs = await fetch()
-        value = ServerTools(
-            server=server, tools={spec.name: spec for spec in specs}, fetched_at=timezone.now()
-        )
-        with self._mutex:
-            self._entries[key] = _Entry(self.clock() + self.ttl, value)
-        return value
+        async with self._flight(key):
+            # Another coroutine may have filled the cache while we waited for the flight.
+            if not refresh and (hit := self.peek(connection_id, server)) is not None:
+                return ServerTools(hit.server, hit.tools, hit.fetched_at, cached=True)
+            specs = await fetch()
+            value = ServerTools(
+                server=server, tools={spec.name: spec for spec in specs}, fetched_at=timezone.now()
+            )
+            with self._mutex:
+                self._entries[key] = _Entry(self.clock() + self.ttl, value)
+            return value
 
     def invalidate(self, connection_id: Any) -> None:
         prefix = str(connection_id)
         with self._mutex:
             for key in [k for k in self._entries if k[0] == prefix]:
                 del self._entries[key]
+            for flight in [k for k in self._flights if k[1] == prefix]:
+                if not self._flights[flight].locked():
+                    del self._flights[flight]
 
     def clear(self) -> None:
         with self._mutex:
             self._entries.clear()
+            self._flights = {k: v for k, v in self._flights.items() if v.locked()}
 
 
 default_registry = ToolRegistry()

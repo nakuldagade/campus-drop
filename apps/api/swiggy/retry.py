@@ -43,6 +43,11 @@ SAFE_TOOLS = frozenset(
         "update_food_cart",
         "flush_food_cart",
         "apply_food_coupon",
+        # ADR 0016: confirm_order is idempotent (live); the cart creates are idempotent in
+        # effect (a retry yields a fresh cartKey and charges nothing).
+        "confirm_order",
+        "create_cart",
+        "create_event_cart",
     }
 )
 

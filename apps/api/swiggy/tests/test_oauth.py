@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import random
 import threading
 from collections.abc import Callable
 from datetime import timedelta
@@ -20,7 +21,12 @@ from pytest_django.fixtures import Settings as SettingsWrapper
 
 from core.models import AuditEvent, User
 from swiggy import oauth, vault
-from swiggy.errors import SwiggyNotConnected, SwiggyReauthRequired, SwiggyUpstreamError
+from swiggy.errors import (
+    SwiggyNotConnected,
+    SwiggyRateLimited,
+    SwiggyReauthRequired,
+    SwiggyUpstreamError,
+)
 from swiggy.hashing import hash_state
 from swiggy.models import (
     ConnectionStatus,
@@ -29,6 +35,7 @@ from swiggy.models import (
     SwiggyConnection,
     SwiggyOAuthClient,
 )
+from swiggy.retry import PER_CALL_TIMEOUT_SECONDS
 from swiggy.tests.conftest import Fake, authorize, connect
 
 pytestmark = pytest.mark.django_db
@@ -496,15 +503,14 @@ def test_invalid_grant_revokes_and_requires_reauth(fake: Fake, connected_user: U
         oauth.access_token_for(connected_user.pk)
 
 
-def test_refresh_5xx_retries_with_backoff(fake: Fake, connected_user: User) -> None:
+def test_refresh_5xx_retries_once_with_backoff(fake: Fake, connected_user: User) -> None:
     _expire_soon(connected_user, 5)
-    fake.state.arm("token", "server_error", times=2)
+    fake.state.arm("token", "server_error", times=1)
     slept: list[float] = []
     token = oauth.refresh_connection(_conn(connected_user).pk, sleep=slept.append)
     assert token
-    assert len(slept) == 2
+    assert len(slept) == 1
     assert 0.35 <= slept[0] <= 0.65
-    assert 0.7 <= slept[1] <= 1.3
 
 
 def test_refresh_5xx_exhausted_keeps_connection(fake: Fake, connected_user: User) -> None:
@@ -513,8 +519,76 @@ def test_refresh_5xx_exhausted_keeps_connection(fake: Fake, connected_user: User
     slept: list[float] = []
     with pytest.raises(SwiggyUpstreamError):
         oauth.refresh_connection(_conn(connected_user).pk, sleep=slept.append)
-    assert len(slept) == 3
+    assert len(slept) == oauth.REFRESH_MAX_ATTEMPTS - 1
+    assert fake.count("token_error") == oauth.REFRESH_MAX_ATTEMPTS
     assert _conn(connected_user).status == ConnectionStatus.ACTIVE
+
+
+def test_refresh_total_time_stays_below_the_per_call_timeout() -> None:
+    """Under the row lock the refresh must end well before the 10 s outer timeout."""
+    # Each POST is capped at min(2.5 s, remaining budget) and a retry only starts if it fits,
+    # so the refresh can never outlive the budget, which leaves headroom under the 10 s timeout.
+    assert oauth.REFRESH_HTTP_TIMEOUT_SECONDS < oauth.REFRESH_BUDGET_SECONDS
+    assert oauth.REFRESH_BUDGET_SECONDS + 2 <= PER_CALL_TIMEOUT_SECONDS
+
+
+def test_refresh_skips_retry_when_budget_is_spent(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [0.0]
+    timeouts: list[float] = []
+
+    def slow(endpoint: str, body: dict[str, str], *, timeout: float) -> oauth.TokenSet:
+        timeouts.append(timeout)
+        now[0] += 4.0  # a slow 5xx eats most of the budget
+        raise oauth._TokenEndpointError(502, None)
+
+    monkeypatch.setattr(oauth, "_post_token", slow)
+    slept: list[float] = []
+    with pytest.raises(SwiggyUpstreamError):
+        oauth._refresh_grant(
+            "http://127.0.0.1/auth/token",
+            "rt",
+            "cid",
+            sleep=slept.append,
+            clock=lambda: now[0],
+            rng=random.Random(1),
+        )
+    assert slept == []
+    assert timeouts == [oauth.REFRESH_HTTP_TIMEOUT_SECONDS]
+
+
+def test_refresh_429_with_long_retry_after_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    def limited(endpoint: str, body: dict[str, str], *, timeout: float) -> oauth.TokenSet:
+        raise oauth._TokenEndpointError(429, None, None)  # default Retry-After 30 s
+
+    monkeypatch.setattr(oauth, "_post_token", limited)
+    slept: list[float] = []
+    with pytest.raises(SwiggyRateLimited):
+        oauth._refresh_grant(
+            "http://127.0.0.1/auth/token",
+            "rt",
+            "cid",
+            sleep=slept.append,
+            clock=lambda: 0.0,
+            rng=random.Random(1),
+        )
+    assert slept == []
+
+
+def test_refresh_sends_client_id(
+    fake: Fake, connected_user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _expire_soon(connected_user, 5)
+    bodies: list[dict[str, str]] = []
+    real_post = oauth._post_token
+
+    def spy(endpoint: str, body: dict[str, str], *, timeout: float) -> oauth.TokenSet:
+        bodies.append(dict(body))
+        return real_post(endpoint, body, timeout=timeout)
+
+    monkeypatch.setattr(oauth, "_post_token", spy)
+    oauth.refresh_connection(_conn(connected_user).pk)
+    assert bodies[0]["grant_type"] == "refresh_token"
+    assert bodies[0]["client_id"] == _conn(connected_user).oauth_client.client_id
 
 
 def test_refresh_429_honours_retry_after(
@@ -524,12 +598,12 @@ def test_refresh_429_honours_retry_after(
     calls = 0
     real_post = oauth._post_token
 
-    def flaky(endpoint: str, body: dict[str, str]) -> oauth.TokenSet:
+    def flaky(endpoint: str, body: dict[str, str], *, timeout: float) -> oauth.TokenSet:
         nonlocal calls
         calls += 1
         if calls == 1:
             raise oauth._TokenEndpointError(429, None, "3")
-        return real_post(endpoint, body)
+        return real_post(endpoint, body, timeout=timeout)
 
     monkeypatch.setattr(oauth, "_post_token", flaky)
     slept: list[float] = []
