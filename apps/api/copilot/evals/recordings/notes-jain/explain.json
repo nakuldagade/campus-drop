@@ -1,0 +1,24 @@
+{
+  "gemini": {
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"text\": \"Likely Jain-friendly thalis and light meals within your \\u20b91,100 budget; confirm with the restaurant.\"}"
+              }
+            ]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 180,
+        "candidatesTokenCount": 40
+      }
+    }
+  }
+}

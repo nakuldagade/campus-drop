@@ -1,0 +1,24 @@
+{
+  "gemini": {
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"text\": \"Five simple veg lunches near campus that stay inside your \\u20b91,200 budget, with room left for delivery fees.\"}"
+              }
+            ]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 180,
+        "candidatesTokenCount": 40
+      }
+    }
+  }
+}

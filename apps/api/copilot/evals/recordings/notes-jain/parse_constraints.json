@@ -1,0 +1,24 @@
+{
+  "gemini": {
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"diet\": [\"jain\"], \"cuisines_like\": [\"thali\"]}"
+              }
+            ]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 180,
+        "candidatesTokenCount": 40
+      }
+    }
+  }
+}

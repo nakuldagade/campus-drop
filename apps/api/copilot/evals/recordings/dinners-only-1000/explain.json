@@ -1,0 +1,24 @@
+{
+  "gemini": {
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"text\": \"Five weekday dinners at your PG within your \\u20b91,000 budget.\"}"
+              }
+            ]
+          },
+          "finishReason": "STOP"
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 180,
+        "candidatesTokenCount": 40
+      }
+    }
+  }
+}

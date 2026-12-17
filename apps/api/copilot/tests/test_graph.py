@@ -22,7 +22,7 @@ pytestmark = pytest.mark.usefixtures("locmem")
 
 def week(**kw: object) -> Constraints:
     base = Constraints(budget_paise=100_000, lunch_address_id=CAMPUS)
-    return replace(base, **kw)  # type: ignore[arg-type]
+    return replace(base, **kw)
 
 
 async def test_plan_within_budget_without_llm() -> None:
@@ -151,7 +151,7 @@ async def test_menu_text_is_fenced_and_sanitised() -> None:
 
 async def test_retrieve_keeps_search_menu_dishes_from_open_restaurants(settings) -> None:
     class DishSource(FakeSource):
-        async def search_dishes(self, query, address_id, veg_only):  # type: ignore[override]
+        async def search_dishes(self, query, address_id, veg_only):
             self.stats.dish_searches += 1
             from copilot.services.sources import MenuEntry, MenuPage
 
@@ -183,7 +183,7 @@ async def test_retrieve_budget_timeout(settings, monkeypatch) -> None:
     import asyncio
 
     class Slow(FakeSource):
-        async def restaurant_menu(self, restaurant_id, address_id, page):  # type: ignore[override]
+        async def restaurant_menu(self, restaurant_id, address_id, page):
             await asyncio.sleep(1)
             return await super().restaurant_menu(restaurant_id, address_id, page)
 

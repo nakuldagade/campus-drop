@@ -192,7 +192,7 @@ async def test_logs_carry_no_content() -> None:
         )
     assert logs and secret not in json.dumps(logs, default=str)
     assert logs[0]["event"] == "llm.call"
-    assert {"provider", "node", "latency_ms", "input_tokens", "output_tokens"} <= set(logs[0])
+    assert {"provider", "node", "latency_ms", "usage_in", "usage_out"} <= set(logs[0])
 
 
 def test_build_providers_reads_env_order_and_skips_missing_keys(settings) -> None:

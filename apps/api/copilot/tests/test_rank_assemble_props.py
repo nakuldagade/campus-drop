@@ -55,12 +55,12 @@ def test_total_never_exceeds_budget(
     }
     slots = c.slots()
     cheapest = sum(min(s.candidate.price_paise for s in ranked[k.slot]) for k in slots)
-    try:
-        picks = assemble.assemble(slots, ranked, budget_paise=budget, headroom_bp=headroom)
-    except BudgetInfeasible as exc:
-        assert exc.min_budget_paise == cheapest > budget
+    if cheapest > budget:
+        with pytest.raises(BudgetInfeasible) as exc:
+            assemble.assemble(slots, ranked, budget_paise=budget, headroom_bp=headroom)
+        assert exc.value.min_budget_paise == cheapest
         return
-    assert cheapest <= budget
+    picks = assemble.assemble(slots, ranked, budget_paise=budget, headroom_bp=headroom)
     assert [p.key for p in picks] == slots
     assert sum(p.candidate.price_paise for p in picks) <= budget
 

@@ -71,8 +71,9 @@ class LLMRouter:
             node=metric.node,
             status=metric.status,
             latency_ms=metric.latency_ms,
-            input_tokens=metric.input_tokens,
-            output_tokens=metric.output_tokens,
+            # Token counts as usage_in/usage_out: core.logging redacts any key containing "token".
+            usage_in=metric.input_tokens,
+            usage_out=metric.output_tokens,
             error_class=metric.error_class or None,
         )
         if self._on_call is not None:
