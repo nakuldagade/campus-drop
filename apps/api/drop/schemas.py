@@ -71,6 +71,7 @@ class MenuItemOut(Schema):
     in_stock: bool
     customisable: bool
     orderable: bool
+    default_variation_text: str | None = None  # names of the default choices sent with the item
 
 
 class MenuCategoryOut(Schema):

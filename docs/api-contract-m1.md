@@ -106,6 +106,7 @@ interface MenuItemOut {
   price_paise: number; is_veg: boolean | null; in_stock: boolean;
   customisable: boolean;             // has variations/variantsV2/addons
   orderable: boolean;                // in_stock && !requires_customisation (ADR 0015)
+  default_variation_text?: string | null; // names of the default choices (section 8, point 5)
 }
 
 interface SyncedCartOut {
@@ -595,3 +596,4 @@ Agreed by the coordinator; they supersede ADR 0015 point 4 and the `orderable` c
 2. **Line price.** `unit_price_paise` is the base price plus the additive prices of the default variations, from the host-token menu cache. `CartLine.variants` (JSON, `[{group_id, variation_id}]`) stores those defaults, and sync sends them as `variants` in `update_food_cart`. The model gains this column (not in section 5).
 3. **Empty address list.** `GET swiggy/addresses` returns `{addresses: [], page: 1, has_more: false, ...}` with 200 when Swiggy reports `no_saved_address`. The UI shows "Save your campus address in the Swiggy app, then come back."
 4. **Payment options.** `GET rooms/{code}/payment-options` adds `any_available: boolean`. When `allMethods` is empty or `agenticPaymentEligible` is false, `upi` is false. `cod` is true only when Swiggy returns a `cod` entry. If neither is true, `any_available` is false and the UI shows "No payment method available".
+5. **Default choice names.** `MenuItemOut` adds `default_variation_text: string | null`: the names of the default variations that are sent with an orderable item, joined with " · " (for example "Dal Makhani · Gulab Jamun"). It is null when the item has no default variations or is not orderable.

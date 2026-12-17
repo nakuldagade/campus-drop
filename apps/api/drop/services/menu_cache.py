@@ -27,6 +27,13 @@ MAX_PAGES = 15
 Item = dict[str, Any]
 
 
+def default_variation_text(item: food.MenuItem) -> str | None:
+    """Names of the default choices, joined with " · "; None if there are none to show."""
+    chosen = set(item.default_variants() or ())
+    names = [o.name for o in item.variations if (o.group_id, o.id) in chosen and o.name]
+    return " · ".join(names) or None
+
+
 def normalise_item(item: food.MenuItem) -> Item:
     """Orderability and the default-variant price come from the wrapper (live finding 2)."""
     orderable = item.orderable
@@ -46,6 +53,7 @@ def normalise_item(item: food.MenuItem) -> Item:
             or item.has_addons
         ),
         "orderable": orderable,
+        "default_variation_text": default_variation_text(item) if orderable else None,
         "variants": [
             {"group_id": group, "variation_id": variation}
             for group, variation in (item.default_variants() or ())
