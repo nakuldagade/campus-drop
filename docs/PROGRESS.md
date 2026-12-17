@@ -42,7 +42,7 @@
 | gitleaks | PASS | 100 commits, no leaks |
 | Bundle strings | PASS | none of the forbidden strings |
 | Code, security, design reviews | Done | Critical, high and main medium findings fixed |
-| Content security policy in a browser | FAIL (cosmetic) | Dialog scroll-lock style tag is blocked under `style-src 'self'`; all journeys still work |
+| Content security policy in a browser | PASS (2026-12-18) | Inline styles allowed (ADR 0023); 28 journeys on the production build with no violations. The 2 dev-only tools page journeys don't exist in that build. nginx itself not run |
 | Journeys against the real API and fake MCP together | NOT RUN | Web tests mock `/api/v1` |
 | Lighthouse | NOT RUN | |
 | Metrics, rollout plan, runbook per Swiggy error class | NOT DONE | M4 |
@@ -55,7 +55,7 @@
 - To verify live: `get_food_orders` and `check_payment_status` field names, `client_id` on refresh, confirm and cart tools being safe to retry, Dineout and Scenes response fields.
 
 ### Next
-1. Decide the style policy, then run the journeys against the real API with the fake MCP.
+1. Run the journeys against the real API with the fake MCP.
 2. One full test run with coverage.
 3. M4 hardening, then the human-run live COD order.
 
