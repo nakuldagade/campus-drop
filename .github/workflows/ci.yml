@@ -81,13 +81,12 @@ jobs:
       - name: tsc (api-client)
         run: pnpm -C packages/api-client typecheck
       - name: Generated API client is up to date
+        # The schema is built in process: this job has no database, so a server cannot start.
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
         run: |
-          (cd apps/api && uv run python manage.py runserver 8000 --noreload >/tmp/api.log 2>&1 &)
-          for i in $(seq 1 30); do
-            curl -fs http://localhost:8000/api/v1/healthz >/dev/null && break
-            sleep 1
-          done
-          pnpm -C packages/api-client generate
+          (cd apps/api && uv run python -c "import django, json, sys; django.setup(); from config.api import api; from ninja.responses import NinjaJSONEncoder; json.dump(api.get_openapi_schema(), sys.stdout, cls=NinjaJSONEncoder)" > "$RUNNER_TEMP/openapi.json")
+          pnpm -C packages/api-client exec openapi-typescript "$RUNNER_TEMP/openapi.json" -o src/schema.d.ts
           git diff --exit-code -- packages/api-client/src/schema.d.ts
 
   test-api:
