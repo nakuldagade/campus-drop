@@ -32,6 +32,16 @@ import type {
   SwiggyDisconnectOut,
   SwiggyStatusOut,
 } from "./generated";
+import type {
+  ChatIn,
+  ChatOut,
+  CurrentPlanOut,
+  PlanIn,
+  PlanOut,
+  ScheduleIn,
+  ScheduleOut,
+  SwapPreference,
+} from "./m2-contract";
 
 export const api = {
   emailStart: (email: string) =>
@@ -159,5 +169,24 @@ export const dropApi = {
     apiJson<HandoverOut>("marshal/handover", {
       method: "POST",
       body: { kind: "drop_order", drop_id: dropId, code },
+    }),
+};
+
+/* ---------------------------------------------------------------- M2: Budget Copilot */
+export const copilotApi = {
+  currentPlan: (signal?: AbortSignal) =>
+    apiJson<CurrentPlanOut>("copilot/plans/current", { signal }),
+  createPlan: (body: PlanIn) => apiJson<PlanOut>("copilot/plan", { method: "POST", body }),
+  chat: (body: ChatIn) => apiJson<ChatOut>("copilot/chat", { method: "POST", body }),
+  swap: (planId: string, itemId: string, preference: SwapPreference) =>
+    apiJson<PlanOut>(`copilot/plans/${enc(planId)}/items/${enc(itemId)}/swap`, {
+      method: "POST",
+      body: { preference },
+    }),
+  scheduleLunch: (planId: string, body: ScheduleIn, idempotencyKey: string) =>
+    apiJson<ScheduleOut>(`copilot/plans/${enc(planId)}/schedule-lunch`, {
+      method: "POST",
+      body,
+      headers: { "Idempotency-Key": idempotencyKey },
     }),
 };

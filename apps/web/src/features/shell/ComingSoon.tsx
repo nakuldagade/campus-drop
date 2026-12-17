@@ -1,4 +1,4 @@
-import { Sparkles, Ticket, Truck, type LucideIcon } from "lucide-react";
+import { Ticket, Truck, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 
 const COPY: Record<string, { title: string; milestone: string; blurb: string; icon: LucideIcon }> =
@@ -8,13 +8,6 @@ const COPY: Record<string, { title: string; milestone: string; blurb: string; ic
       milestone: "M1",
       icon: Truck,
       blurb: "Group orders timed to your section's break, with one pickup point at gate 1.",
-    },
-    copilot: {
-      title: "Copilot",
-      milestone: "M2",
-      icon: Sparkles,
-      blurb:
-        "A weekly meal plan within your budget and diet. It never orders without your confirmation.",
     },
     fest: {
       title: "Fest",

@@ -53,6 +53,13 @@ export type ProblemSlug =
   | "pickup-code-invalid"
   | "pickup-attempts-exceeded"
   | "already-handed-over"
+  | "copilot-turn-limit"
+  | "copilot-unavailable"
+  | "budget-infeasible"
+  | "no-candidates"
+  | "plan-not-found"
+  | "swap-no-alternative"
+  | "schedule-not-allowed"
   | "internal-error"
   | "network" // client-side: request never reached the server
   | "unknown"; // client-side: non-problem+json failure

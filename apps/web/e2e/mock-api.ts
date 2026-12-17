@@ -51,7 +51,7 @@ export class MockApi {
   patches: unknown[] = [];
 
   /** Shared M1 state; omit for the M0 journeys. */
-  constructor(private readonly world?: DropWorld) {}
+  constructor(private readonly world?: Pick<DropWorld, "handle">) {}
 
   /** Start already signed in, as a user of the shared world. */
   as(user: { id: string; name: string }, over: { swiggy?: boolean; roles?: string[] } = {}) {

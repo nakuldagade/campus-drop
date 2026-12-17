@@ -10,10 +10,18 @@ import { useAddresses } from "../api";
 interface Props {
   value: string | null;
   onChange: (id: string) => void;
+  /** Set both when a screen shows more than one picker. */
+  label?: string;
+  idPrefix?: string;
 }
 
 /** Saved Swiggy addresses only: we never create one. The host confirms the campus address. */
-export function AddressPicker({ value, onChange }: Props) {
+export function AddressPicker({
+  value,
+  onChange,
+  label = "Delivery address",
+  idPrefix = "addr",
+}: Props) {
   const q = useAddresses();
   if (q.isPending)
     return (
@@ -49,11 +57,15 @@ export function AddressPicker({ value, onChange }: Props) {
     );
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-bold text-ink">Delivery address</legend>
+      <legend className="text-sm font-bold text-ink">{label}</legend>
       <p className="text-sm text-ink-2">{campus_hint}</p>
-      <RadioGroup value={value ?? ""} onValueChange={onChange} aria-label="Saved Swiggy addresses">
+      <RadioGroup
+        value={value ?? ""}
+        onValueChange={onChange}
+        aria-label={idPrefix === "addr" ? "Saved Swiggy addresses" : label}
+      >
         {addresses.map((a) => {
-          const id = `addr-${a.id}`;
+          const id = `${idPrefix}-${a.id}`;
           return (
             <label
               key={a.id}

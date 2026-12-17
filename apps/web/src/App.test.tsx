@@ -19,9 +19,9 @@ describe("App", () => {
     expect(screen.getByRole("note", { name: /concept notice/i })).toBeInTheDocument();
   });
 
-  it("shows placeholders for Drop, Copilot and Fest without a session", () => {
-    renderApp(<App />, "/copilot");
-    expect(screen.getByText("Coming in M2")).toBeInTheDocument();
+  it("shows the Fest placeholder without a session", () => {
+    renderApp(<App />, "/fest");
+    expect(screen.getByText("Coming in M3")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 });
