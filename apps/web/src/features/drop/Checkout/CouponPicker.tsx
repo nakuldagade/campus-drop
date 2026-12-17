@@ -98,7 +98,7 @@ export function CouponPicker({ room, method }: { room: RoomState; method: Paymen
                   <Button
                     variant="secondary"
                     disabled={!c.applicable || applied || apply.isPending}
-                    aria-label={`Apply ${c.code}`}
+                    aria-label={`${applied ? "Applied" : "Apply"} ${c.code}`}
                     onClick={() => apply.mutate({ coupon: c.code, method })}
                   >
                     {applied ? "Applied" : "Apply"}

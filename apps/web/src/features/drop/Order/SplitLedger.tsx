@@ -92,7 +92,7 @@ export function SplitLedger({
                       <Button
                         variant="secondary"
                         disabled={mark.isPending}
-                        aria-label={`Confirm ${e.display_name} paid`}
+                        aria-label={`Confirm received from ${e.display_name}`}
                         onClick={() => mark.mutate(e.member_id)}
                       >
                         Confirm received

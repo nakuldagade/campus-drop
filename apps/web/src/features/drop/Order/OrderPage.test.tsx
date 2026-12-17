@@ -207,7 +207,9 @@ describe("OrderPage", () => {
     const o = makeOrder();
     serve(o, { room: makeRoom({ status: "PLACED", me: { member_id: HOST_ID, is_host: true } }) });
     open(o);
-    expect(await screen.findByRole("button", { name: "Confirm Ravi paid" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Confirm received from Ravi" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/We never use it to charge anyone/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Your UPI ID/), "not a vpa");
     await userEvent.click(screen.getByRole("button", { name: "Replace UPI ID" }));
