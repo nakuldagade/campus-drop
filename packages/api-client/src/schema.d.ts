@@ -1006,6 +1006,62 @@ export interface components {
              */
             created_at: string;
         };
+        /** ExportCopilot */
+        ExportCopilot: {
+            /** Plans */
+            plans: components["schemas"]["ExportCopilotPlan"][];
+            /** Messages */
+            messages: components["schemas"]["ExportCopilotMessage"][];
+        };
+        /** ExportCopilotItem */
+        ExportCopilotItem: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Slot */
+            slot: string;
+            /** Name */
+            name: string;
+            /** Restaurant */
+            restaurant: string;
+            /** Price Paise */
+            price_paise: number;
+        };
+        /** ExportCopilotMessage */
+        ExportCopilotMessage: {
+            /** Role */
+            role: string;
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportCopilotPlan */
+        ExportCopilotPlan: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Status */
+            status: string;
+            /** Budget Paise */
+            budget_paise: number;
+            /** Total Paise */
+            total_paise: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Items */
+            items: components["schemas"]["ExportCopilotItem"][];
+        };
         /** ExportDrop */
         ExportDrop: {
             /** Rooms */
@@ -1048,6 +1104,7 @@ export interface components {
             /** Audit Events */
             audit_events: components["schemas"]["ExportAuditEvent"][];
             drop?: components["schemas"]["ExportDrop"] | null;
+            copilot?: components["schemas"]["ExportCopilot"] | null;
             /** Swiggy Data Note */
             swiggy_data_note: string;
         };
@@ -2193,10 +2250,7 @@ export interface components {
             /** Orders */
             orders: components["schemas"]["MarshalOrderOut"][];
             counts: components["schemas"]["MarshalCountsOut"];
-            /** Batching */
-            batching: {
-                [key: string]: unknown;
-            };
+            batching: components["schemas"]["BatchingOut"];
         };
         /** HandoverOut */
         HandoverOut: {

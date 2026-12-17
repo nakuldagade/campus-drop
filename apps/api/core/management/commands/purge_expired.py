@@ -13,7 +13,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core.models import AuditEvent, EmailOTP, IdempotencyRecord, UserSession
-from core.services import drop_bridge
+from core.services import copilot_bridge, drop_bridge
 
 
 class Command(BaseCommand):
@@ -41,5 +41,6 @@ class Command(BaseCommand):
             created_at__lt=now - timedelta(seconds=settings.SESSION_COOKIE_AGE)
         ).delete()[0]
         counts.update(drop_bridge.purge(now))
+        counts.update(copilot_bridge.purge(now))
         call_command("clearsessions")
         self.stdout.write(f"purged {counts}")

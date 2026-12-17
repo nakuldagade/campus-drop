@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -210,6 +210,34 @@ class ExportDrop(Schema):
     host_vpas: list[ExportHostVpa]
 
 
+class ExportCopilotItem(Schema):
+    day: date
+    slot: str
+    name: str
+    restaurant: str
+    price_paise: int
+
+
+class ExportCopilotPlan(Schema):
+    week_start: date
+    status: str
+    budget_paise: int
+    total_paise: int
+    created_at: datetime
+    items: list[ExportCopilotItem]
+
+
+class ExportCopilotMessage(Schema):
+    role: str
+    content: str
+    created_at: datetime
+
+
+class ExportCopilot(Schema):
+    plans: list[ExportCopilotPlan]
+    messages: list[ExportCopilotMessage]
+
+
 class ExportOut(Schema):
     export_version: Literal["1"]
     generated_at: datetime
@@ -220,6 +248,7 @@ class ExportOut(Schema):
     swiggy_connection: ExportSwiggyConnection | None
     audit_events: list[ExportAuditEvent]
     drop: ExportDrop | None = None
+    copilot: ExportCopilot | None = None
     swiggy_data_note: str
 
 

@@ -10,7 +10,7 @@ from uuid import UUID
 from ninja import Schema
 from pydantic import ConfigDict, Field, field_validator
 
-from campus.schemas import DropSummary, PickupPointOut
+from campus.schemas import BatchingOut, DropSummary, PickupPointOut
 
 RoomStatusLit = Literal[
     "DRAFT", "LOCKED", "SYNCED", "AWAITING_CONFIRM", "PLACING", "PENDING_PAYMENT", "PLACED",
@@ -471,7 +471,7 @@ class MarshalQueueOut(Schema):
     generated_at: datetime
     orders: list[MarshalOrderOut]
     counts: MarshalCountsOut
-    batching: dict[str, object]
+    batching: BatchingOut
 
 
 class HandoverOut(Schema):
