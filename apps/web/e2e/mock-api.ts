@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import type { DropWorld } from "./drop-world";
 
 /**
  * A mocked /api/v1 that follows docs/api-contract-m0.md, for running the journeys without the
@@ -38,7 +39,7 @@ export class MockApi {
     display_name: null as string | null,
     section: null as unknown,
     diet_preferences: [] as string[],
-    roles: [],
+    roles: [] as string[],
     consents: {
       essential: { granted: true, version: "1", updated_at: "2026-12-15T06:30:00Z" },
       analytics: { granted: false, version: "1", updated_at: "2026-12-15T06:30:00Z" },
@@ -49,13 +50,31 @@ export class MockApi {
   };
   patches: unknown[] = [];
 
+  /** Shared M1 state; omit for the M0 journeys. */
+  constructor(private readonly world?: DropWorld) {}
+
+  /** Start already signed in, as a user of the shared world. */
+  as(user: { id: string; name: string }, over: { swiggy?: boolean; roles?: string[] } = {}) {
+    this.signedIn = true;
+    this.swiggyConnected = over.swiggy ?? false;
+    Object.assign(this.me, {
+      id: user.id,
+      display_name: user.name,
+      section: { ...SECTIONS.sections[0], campus_code: "DJSCE" },
+      roles: over.roles ?? [],
+      swiggy_connected: this.swiggyConnected,
+      profile_complete: true,
+    });
+    return this;
+  }
+
   private cors(route: Route) {
     const origin = route.request().headers()["origin"] ?? "*";
     return {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Headers": "content-type,x-csrftoken,accept,idempotency-key",
-      "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+      "Access-Control-Allow-Headers": "content-type,x-csrftoken,accept,idempotency-key,if-match",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
       "Cache-Control": "no-store",
     };
   }
@@ -69,7 +88,13 @@ export class MockApi {
     });
   }
 
-  private problem(route: Route, slug: string, status: number, detail?: string) {
+  private problem(
+    route: Route,
+    slug: string,
+    status: number,
+    detail?: string,
+    extra: Record<string, unknown> = {},
+  ) {
     return route.fulfill({
       status,
       contentType: "application/problem+json",
@@ -80,6 +105,7 @@ export class MockApi {
         status,
         detail,
         correlation_id: "e2e-corr-0001",
+        ...extra,
       }),
     });
   }
@@ -184,8 +210,19 @@ export class MockApi {
               })),
             })
           : this.problem(route, "swiggy-not-connected", 409);
-      default:
-        return this.problem(route, "not-found", 404);
+      default: {
+        const user = { id: this.me.id, name: this.me.display_name ?? "Student" };
+        const reply = this.signedIn
+          ? this.world?.handle(user, method, path, url.searchParams, body, req.headers())
+          : undefined;
+        if (!reply) return this.problem(route, "not-found", 404);
+        if (reply.status === 204) return route.fulfill({ status: 204, headers: this.cors(route) });
+        if (reply.problem) {
+          const { slug, extra } = reply.problem;
+          return this.problem(route, slug, reply.status, undefined, extra);
+        }
+        return this.json(route, reply.status, reply.body);
+      }
     }
   }
 
