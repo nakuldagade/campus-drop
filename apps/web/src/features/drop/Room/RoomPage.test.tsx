@@ -80,6 +80,25 @@ const asMember = () => makeRoom({ me: { member_id: MEMBER_ID, is_host: false } }
 describe("RoomPage", () => {
   beforeEach(() => useDraftStore.setState({ drafts: {} }));
 
+  it("the host cannot lock while their own change is still saving", async () => {
+    let save: () => void = () => {};
+    const saved = new Promise<void>((resolve) => (save = resolve));
+    serve(makeRoom());
+    server.use(
+      http.put(`${API_BASE_URL}/rooms/7K3QMD/lines`, async () => {
+        await saved;
+        return HttpResponse.json(makeRoom({ version: 4 }));
+      }),
+    );
+    open();
+    const lock = await screen.findByRole("button", { name: "Lock room" });
+    expect(lock).toBeEnabled();
+    await userEvent.click(await screen.findByRole("button", { name: "Add one more Paneer wrap" }));
+    await waitFor(() => expect(lock).toBeDisabled());
+    save();
+    await waitFor(() => expect(lock).toBeEnabled());
+  });
+
   it("lets a visitor join without a Swiggy account", async () => {
     serve(null);
     server.use(http.post(`${API_BASE_URL}/rooms/7K3QMD/join`, () => HttpResponse.json(asMember())));

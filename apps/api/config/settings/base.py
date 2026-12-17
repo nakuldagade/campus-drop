@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import environ
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 REPO_ROOT = BASE_DIR.parent.parent
@@ -77,7 +78,8 @@ def build_database(url: str, *, sslmode: str) -> dict[str, Any]:
     cfg: dict[str, Any] = dict(env.db_url_config(url))
     cfg["ENGINE"] = "django.db.backends.postgresql"
     cfg["DISABLE_SERVER_SIDE_CURSORS"] = True  # transaction pooler: no cursors past a txn
-    cfg["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)  # 0 on serverless hosts
+    # Persistent connections are not reused under ASGI and pile up until the pooler refuses more.
+    cfg["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=0)
     cfg["CONN_HEALTH_CHECKS"] = True
     cfg["OPTIONS"] = {
         "prepare_threshold": None,  # transaction pooler: no prepared statements
@@ -117,7 +119,8 @@ FRONTEND_ORIGIN: str = env.str("FRONTEND_ORIGIN", default="http://localhost:5173
 CSRF_TRUSTED_ORIGINS: list[str] = env.list("CSRF_TRUSTED_ORIGINS", default=[FRONTEND_ORIGIN])
 CORS_ALLOWED_ORIGINS = [FRONTEND_ORIGIN]
 CORS_ALLOW_CREDENTIALS = True
-CORS_EXPOSE_HEADERS = ["X-Request-ID", "X-Room-Version"]
+CORS_ALLOW_HEADERS = [*default_headers, "idempotency-key", "if-match"]  # the SPA sends both
+CORS_EXPOSE_HEADERS = ["X-Request-ID", "X-Room-Version", "Retry-After", "Content-Disposition"]
 
 # ---- App config -------------------------------------------------------------------------------
 MCP_MODE: str = env.str("MCP_MODE", default="fake")

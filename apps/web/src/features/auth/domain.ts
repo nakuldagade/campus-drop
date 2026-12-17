@@ -1,5 +1,9 @@
 /** Mirrors the server rule (COLLEGE_EMAIL_DOMAINS): exact domain, case-insensitive, no subdomains. */
-export const COLLEGE_EMAIL_DOMAINS = ["svkmmumbai.onmicrosoft.com"] as const;
+// The dev server also accepts the seeded demo accounts, as the API's dev settings do (ADR 0002).
+export const COLLEGE_EMAIL_DOMAINS: readonly string[] =
+  import.meta.env.MODE === "development"
+    ? ["svkmmumbai.onmicrosoft.com", "example.edu"]
+    : ["svkmmumbai.onmicrosoft.com"];
 export const EMAIL_HINT = "Use your SVKM college email (@svkmmumbai.onmicrosoft.com)";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,7 +21,7 @@ export function isAllowedCollegeEmail(raw: string): boolean {
   const e = normaliseEmail(raw);
   if (!isValidEmail(e)) return false;
   const domain = e.slice(e.lastIndexOf("@") + 1);
-  return (COLLEGE_EMAIL_DOMAINS as readonly string[]).includes(domain);
+  return COLLEGE_EMAIL_DOMAINS.includes(domain);
 }
 
 /**

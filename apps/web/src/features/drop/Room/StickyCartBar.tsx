@@ -12,13 +12,15 @@ import {
 import { Button, buttonVariants, linkButtonClass } from "@/components/ui/button";
 import type { RoomState } from "@/lib/api";
 import { useOnline } from "@/lib/hooks";
-import { useLockRoom } from "../api";
+import { useLockRoom, useSavingLines } from "../api";
 import { HOST_CHECKOUT } from "../domain";
 
 /** Fixed bottom bar: the room total (server estimate) and the next step for this person. */
 export function StickyCartBar({ room }: { room: RoomState }) {
   const online = useOnline();
   const lock = useLockRoom(room.code);
+  // Locking while a change is still saving would get that change refused.
+  const saving = useSavingLines(room.code);
   const [confirming, setConfirming] = useState(false);
   const mine = room.members.find((m) => m.member_id === room.me.member_id);
   const empty = room.lines.length === 0;
@@ -26,7 +28,10 @@ export function StickyCartBar({ room }: { room: RoomState }) {
   let action: React.ReactNode = null;
   if (room.status === "DRAFT" && room.me.is_host) {
     action = (
-      <Button disabled={empty || !online || lock.isPending} onClick={() => setConfirming(true)}>
+      <Button
+        disabled={empty || saving || !online || lock.isPending}
+        onClick={() => setConfirming(true)}
+      >
         Lock room
       </Button>
     );

@@ -1,9 +1,10 @@
 import {
+  type QueryClient,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
-  type QueryClient,
 } from "@tanstack/react-query";
 import { dropApi, isApiError } from "@/lib/api";
 import type { PaymentMethod, RoomCreateIn, RoomGetOut, RoomState, SplitOut } from "@/lib/api";
@@ -150,6 +151,11 @@ export function useRoomMenu(code: string, q: string, enabled = true) {
  * server owns names and prices. Mutations on one room run one at a time (scope), each reads the
  * latest draft and the latest version, and a 412 refetches the state and retries once (ADR 0014).
  */
+/** True while this person's cart changes are still on their way to the server. */
+export function useSavingLines(code: string) {
+  return useIsMutating({ mutationKey: ["lines", code] }) > 0;
+}
+
 export function useLineEditor(code: string, state: RoomState) {
   const qc = useQueryClient();
   const draft = useDraftStore((s) => s.drafts[code]);
@@ -160,6 +166,7 @@ export function useLineEditor(code: string, state: RoomState) {
   const qtyMap = draft ?? serverQty;
 
   const mutation = useMutation({
+    mutationKey: ["lines", code],
     scope: { id: `lines-${code}` },
     mutationFn: async () => {
       const desired = useDraftStore.getState().drafts[code];

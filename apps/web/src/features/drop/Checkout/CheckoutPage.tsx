@@ -92,7 +92,9 @@ export function CheckoutPage() {
         />
       </div>
     );
-  if (!HOST_CHECKOUT.includes(room.status))
+  // An open sheet stays mounted: polling can see the order before the place call returns,
+  // and the sheet is what then opens the order page.
+  if (!HOST_CHECKOUT.includes(room.status) && !sheet)
     return (
       <div className="p-4">
         {back}
