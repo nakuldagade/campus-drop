@@ -297,7 +297,8 @@ export function usePaymentStatus(id: string, enabled: boolean) {
     staleTime: 0,
     queryFn: async () => {
       const out = await dropApi.paymentStatus(id);
-      if (out.payment.state !== "pending") void qc.invalidateQueries({ queryKey: keys.order(id) });
+      if (out.payment.state !== "pending")
+        void qc.invalidateQueries({ queryKey: keys.order(id), exact: true });
       return out;
     },
     refetchInterval: (q) => paymentPollInterval(q.state.data?.payment),
@@ -315,7 +316,7 @@ export function useTracking(id: string, enabled: boolean) {
       const out = await dropApi.track(id);
       const known = qc.getQueryData<{ room_status: string }>(keys.order(id))?.room_status;
       if (known && known !== out.room_status)
-        void qc.invalidateQueries({ queryKey: keys.order(id) });
+        void qc.invalidateQueries({ queryKey: keys.order(id), exact: true });
       return out;
     },
     refetchInterval: (q) => trackPollInterval(q.state.data),

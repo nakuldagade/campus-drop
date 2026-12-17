@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { isApiError } from "@/lib/api";
 import type { ConfirmationOut, PaymentMethod } from "@/lib/api";
 import { useOnline } from "@/lib/hooks";
-import { useConfirmation, usePaymentOptions, useRoomState } from "../api";
+import { keys, useConfirmation, usePaymentOptions, useRoomState } from "../api";
 import { HOST_CHECKOUT } from "../domain";
 import { ConfirmSheet } from "./ConfirmSheet";
 import { CouponPicker } from "./CouponPicker";
@@ -167,7 +167,7 @@ export function CheckoutPage() {
           confirmation={sheet}
           onClose={() => {
             setSheet(null);
-            void qc.invalidateQueries({ queryKey: ["drop", "room", c] });
+            void qc.invalidateQueries({ queryKey: keys.roomState(c), exact: true });
           }}
         />
       ) : null}
