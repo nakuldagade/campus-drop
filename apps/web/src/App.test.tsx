@@ -19,9 +19,8 @@ describe("App", () => {
     expect(screen.getByRole("note", { name: /concept notice/i })).toBeInTheDocument();
   });
 
-  it("shows the Fest placeholder without a session", () => {
+  it("asks an anonymous visitor to sign in for /fest", async () => {
     renderApp(<App />, "/fest");
-    expect(screen.getByText("Coming in M3")).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
 });

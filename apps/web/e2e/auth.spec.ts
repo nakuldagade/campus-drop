@@ -56,10 +56,10 @@ test.describe("public pages", () => {
     await expect(page.getByRole("note", { name: "Concept notice" })).toBeVisible();
   });
 
-  test("Coming soon tabs keep the concept banner and navigation", async ({ page }) => {
-    await page.goto("/copilot");
-    await expect(page.getByText("Coming in M2")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  test("an anonymous visit to the fest goes to sign-in", async ({ page }) => {
+    await page.goto("/fest");
+    await expect(page).toHaveURL(/\/signin\?next=%2Ffest/);
+    await expect(page.getByRole("note", { name: "Concept notice" })).toBeVisible();
     await expectNoSeriousA11y(page);
   });
 });

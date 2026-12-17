@@ -1,4 +1,5 @@
 import { ShieldAlert } from "lucide-react";
+import { Link } from "react-router";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingRegion, Skeleton } from "@/components/Skeleton";
@@ -30,6 +31,12 @@ export function MarshalPage() {
   return (
     <div className="space-y-5 p-4">
       <h1 className="pt-2 text-2xl text-ink">Marshal console</h1>
+      <Link
+        className="inline-flex min-h-11 items-center font-semibold text-brand-text underline"
+        to="/fest/queue"
+      >
+        Fest pre-order queue
+      </Link>
       <HandoverPad dropId={queue.data?.drop?.id ?? null} />
       <QueueList />
     </div>
