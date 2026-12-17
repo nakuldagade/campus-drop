@@ -6,7 +6,7 @@ import asyncio
 import contextlib
 
 import pytest
-from hypothesis import given
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from swiggy import retry
@@ -248,6 +248,7 @@ errors = st.sampled_from(
 )
 
 
+@settings(suppress_health_check=[HealthCheck.too_slow])  # shared, loaded CI box
 @given(
     error=errors,
     retry_class=st.sampled_from(["safe", "never"]),
@@ -272,6 +273,7 @@ def test_property_decisions_respect_limits(
         assert elapsed + decision.delay + retry.PER_CALL_TIMEOUT_SECONDS <= retry.BUDGET_SECONDS
 
 
+@settings(suppress_health_check=[HealthCheck.too_slow])  # shared, loaded CI box
 @given(
     failures=st.lists(errors, min_size=1, max_size=8),
     cost=st.floats(min_value=0, max_value=12),

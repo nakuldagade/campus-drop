@@ -56,7 +56,9 @@ def test_full_lifecycle_logs_are_secret_free(
 
         async def calls() -> None:
             mcp = SwiggyMcp(user.pk, registry=ToolRegistry())
-            await mcp.call_tool("food", "get_food_cart", {"addressId": "ADDR-PRIVATE-77"})
+            await mcp.call_tool("food", "get_food_cart", {"addressId": "addr-fixture-campus-gate1"})
+            with pytest.raises(SwiggyToolError):  # the stateful fake rejects unknown addresses
+                await mcp.call_tool("food", "get_food_cart", {"addressId": "ADDR-PRIVATE-77"})
             fake.state.arm("mcp", "success_false")
             with pytest.raises(SwiggyToolError):
                 await mcp.call_tool("food", "flush_food_cart")

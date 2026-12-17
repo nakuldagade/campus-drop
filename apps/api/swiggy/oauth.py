@@ -588,6 +588,13 @@ def _refresh_grant(
         sleep(delay)
 
 
+def _token_endpoint_for(connection_id: Any) -> str:
+    """Discovery happens before the row lock, and not at all for a missing connection."""
+    if not SwiggyConnection.objects.filter(pk=connection_id).exists():
+        raise SwiggyNotConnected()
+    return discover().token_endpoint
+
+
 def refresh_connection(
     connection_id: Any,
     *,
@@ -605,7 +612,7 @@ def refresh_connection(
     start = time.monotonic()
     failure: SwiggyError | None = None
     user_id: Any = None
-    token_endpoint = discover().token_endpoint  # cached; never fetched while holding the lock
+    token_endpoint = _token_endpoint_for(connection_id)  # cached; never fetched under the lock
     with transaction.atomic():
         conn = (
             SwiggyConnection.objects.select_for_update()

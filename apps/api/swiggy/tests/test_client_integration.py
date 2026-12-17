@@ -30,7 +30,7 @@ from swiggy.tests.conftest import Fake, drive
 
 pytestmark = pytest.mark.django_db
 
-CART_ARGS = {"addressId": "addr-fixture-1"}
+CART_ARGS = {"addressId": "addr-fixture-campus-gate1"}
 
 
 def _access(user: User) -> str:
@@ -71,7 +71,7 @@ def test_paginated_tools_list_is_followed(fake: Fake, connected_user: User) -> N
 def test_call_tool_validates_and_parses(fake: Fake, connected_user: User) -> None:
     mcp = _mcp(connected_user)
     payload = drive(mcp.call_tool("food", "get_food_cart", CART_ARGS))
-    assert payload["data"]["tool"] == "get_food_cart"
+    assert payload["data"]["items"] == []  # empty cart, live shape
     with pytest.raises(SwiggyClientError):
         drive(mcp.call_tool("food", "get_food_cart", {"addressId": 42}))
     with pytest.raises(SwiggyToolUnavailable):
