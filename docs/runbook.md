@@ -9,10 +9,20 @@ TODO: map each class to symptom, user impact and action (auth expired, rate limi
 TODO: symptoms (many `invalid_grant` or lock waits), how the row lock limits it, how to pause refreshes and force re-login.
 
 ## LLM provider outage
-TODO: Gemini then Groq fallback behind `LLMProvider`; how to switch the primary via env and degrade the Budget Copilot.
+- Automatic: the router tries `LLM_PROVIDER_ORDER` (default `gemini,groq`) and moves on after a 429, 5xx, timeout (`LLM_TIMEOUT_SECONDS`, 10 s) or empty reply.
+- Both down: plan creation degrades to `mode="fallback"` (no LLM) and free-text chat returns 503 `copilot-unavailable` with `fallback: "use_form"`. No action is needed to keep ordering working.
+- Switch the primary: set `LLM_PROVIDER_ORDER=groq,gemini` and restart the API.
+- Turn the feature off: `COPILOT_ENABLED=false` and restart. The routes then return 404. This is also the production default until a data processing agreement exists (`docs/privacy.md`).
 
 ## DB outage
-TODO: app runs on the pooler, migrations on the direct/session connection; readiness (`/api/v1/readyz`) behaviour and recovery steps.
+- The app connects through the pooler; migrations and tests use the session or direct connection.
+- `GET /api/v1/readyz` reports `database: fail`; `/api/v1/healthz` stays up.
+- After recovery, run `reconcile_placements` once (below) so any order left in `PLACING` is looked up. Never place it again by hand until the Swiggy app has been checked.
+
+## Scheduled drop jobs
+Run from `apps/api` with the host scheduler:
+- `uv run python manage.py lock_due_rooms` every minute (rooms also lock lazily on read). `--sync` additionally syncs each locked room to its host's Swiggy cart.
+- `uv run python manage.py reconcile_placements` every few minutes. It only looks orders up; it never re-sends.
 
 ## Token revocation and Fernet rotation
 Rotate the vault key with `cd apps/api && uv run python manage.py rotate_fernet` after adding the new key to the Fernet key list (new key first). Requires explicit human approval before touching production secrets. TODO: full step list and revocation of individual users' Swiggy tokens.
