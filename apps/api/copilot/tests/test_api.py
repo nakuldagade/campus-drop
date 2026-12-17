@@ -89,7 +89,7 @@ def test_create_plan_contract_and_invariants(
     items = [s["item"] for d in plan["days"] for s in d["slots"]]
     assert len(items) == 6 and all(i["is_veg"] for i in items)
     assert sum(i["price_paise"] for i in items) == plan["total_paise"]
-    assert all(i["can_schedule"] is False for i in items)  # drop gateway pending
+    assert all(i["can_schedule"] is False for i in items)  # user has no section
     db = CopilotPlan.objects.get(pk=plan["id"])
     assert db.total_paise == sum(
         CopilotPlanItem.objects.filter(plan=db).values_list("price_paise", flat=True)
@@ -245,7 +245,8 @@ def test_chat_intents(
     say("reach me at x.y@svkmmumbai.onmicrosoft.com or 9820012345", {"intent": "none"})
     stored = CopilotMessage.objects.filter(user=user, role="user").order_by("-created_at").first()
     assert stored is not None and "svkm" not in stored.content and "98200" not in stored.content
-    assert stored.expires_at - stored.created_at == timedelta(days=7)
+    ttl = stored.expires_at - stored.created_at  # auto_now_add takes its own clock reading
+    assert abs(ttl - timedelta(days=7)) < timedelta(seconds=1)
     for provider in world.providers:
         sent = " ".join(m.content for call in provider.calls for m in call)
         assert CAMPUS not in sent and "svkmmumbai" not in sent
@@ -365,6 +366,7 @@ def test_schedule_needs_profile_and_gateway(signed_in: ApiClient, user: User, wo
 
 
 def test_schedule_pending_gateway(signed_in: ApiClient, ready_user: User, world: World) -> None:
+    drop_gateway.set_gateway(drop_gateway.PendingDropGateway())  # environments without drop/
     plan = create(signed_in).json()
     url = f"/copilot/plans/{plan['id']}/schedule-lunch"
     req = {"item_id": _first_item(plan)["id"], "replace_swiggy_cart_ack": True}
