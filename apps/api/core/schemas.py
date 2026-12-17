@@ -168,6 +168,48 @@ class ExportAuditEvent(Schema):
     created_at: datetime
 
 
+class ExportRoom(Schema):
+    code: str
+    restaurant_name: str
+    status: str
+    is_host: bool
+    drop_date: str
+
+
+class ExportRoomLine(Schema):
+    room_code: str
+    name: str
+    quantity: int
+    unit_price_paise: int
+
+
+class ExportRoomOrder(Schema):
+    room_code: str
+    status: str
+    to_pay_paise: int
+    placed_at: datetime | None
+    handed_over_at: datetime | None
+
+
+class ExportSplitShare(Schema):
+    room_code: str
+    amount_due_paise: int
+    status: str
+
+
+class ExportHostVpa(Schema):
+    room_code: str
+    vpa: str
+
+
+class ExportDrop(Schema):
+    rooms: list[ExportRoom]
+    lines: list[ExportRoomLine]
+    orders: list[ExportRoomOrder]
+    split_entries: list[ExportSplitShare]
+    host_vpas: list[ExportHostVpa]
+
+
 class ExportOut(Schema):
     export_version: Literal["1"]
     generated_at: datetime
@@ -177,6 +219,7 @@ class ExportOut(Schema):
     consents_history: list[ExportConsent]
     swiggy_connection: ExportSwiggyConnection | None
     audit_events: list[ExportAuditEvent]
+    drop: ExportDrop | None = None
     swiggy_data_note: str
 
 

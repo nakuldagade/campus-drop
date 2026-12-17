@@ -28,7 +28,7 @@ from core.schemas import (
     ReadyChecks,
     ReadyOut,
 )
-from core.services import account, health, otp, swiggy_bridge
+from core.services import account, drop_bridge, health, otp, swiggy_bridge
 from core.services.profile import ProfileUpdate, build_me, update_profile
 
 if TYPE_CHECKING:
@@ -173,6 +173,7 @@ async def me_export(request: HttpRequest) -> HttpResponse:
 async def me_delete(request: HttpRequest) -> Status[None]:
     await ratelimit.enforce(request, "me-delete", "3/h", per="user")
     user = _user(request)
+    await drop_bridge.cancel_hosted_rooms(user)  # first: the cart flush needs the Swiggy token
     await swiggy_bridge.revoke_for_user(user)  # best effort; never blocks deletion
     await sync_to_async(account.delete_account)(user)
     await request.session.aflush()

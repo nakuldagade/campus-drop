@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from core.hashing import hash_email, hash_user_id
 from core.models import AuditEvent, AuditStatus, Consent, EmailOTP, User, UserSession
-from core.services import audit, swiggy_bridge
+from core.services import audit, drop_bridge, swiggy_bridge
 from core.services.profile import roles_for, section_summary
 
 EXPORT_VERSION = "1"
@@ -61,6 +61,7 @@ def export_user(user: User) -> dict[str, Any]:
         "consents_history": consents,
         "swiggy_connection": swiggy_bridge.connection_summary(user),
         "audit_events": events,
+        "drop": drop_bridge.export_for_user(user),
         "swiggy_data_note": SWIGGY_NOTE,
     }
 

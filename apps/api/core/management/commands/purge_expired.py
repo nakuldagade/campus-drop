@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from core.models import AuditEvent, EmailOTP, IdempotencyRecord, UserSession
+from core.services import drop_bridge
 
 
 class Command(BaseCommand):
@@ -39,5 +40,6 @@ class Command(BaseCommand):
         counts["user_session"] = UserSession.objects.filter(
             created_at__lt=now - timedelta(seconds=settings.SESSION_COOKIE_AGE)
         ).delete()[0]
+        counts.update(drop_bridge.purge(now))
         call_command("clearsessions")
         self.stdout.write(f"purged {counts}")

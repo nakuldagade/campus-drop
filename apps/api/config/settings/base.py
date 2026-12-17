@@ -116,7 +116,7 @@ FRONTEND_ORIGIN: str = env.str("FRONTEND_ORIGIN", default="http://localhost:5173
 CSRF_TRUSTED_ORIGINS: list[str] = env.list("CSRF_TRUSTED_ORIGINS", default=[FRONTEND_ORIGIN])
 CORS_ALLOWED_ORIGINS = [FRONTEND_ORIGIN]
 CORS_ALLOW_CREDENTIALS = True
-CORS_EXPOSE_HEADERS = ["X-Request-ID"]
+CORS_EXPOSE_HEADERS = ["X-Request-ID", "X-Room-Version"]
 
 # ---- App config -------------------------------------------------------------------------------
 MCP_MODE: str = env.str("MCP_MODE", default="fake")
