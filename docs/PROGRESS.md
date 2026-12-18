@@ -11,6 +11,19 @@
 
 ## Notes
 
+- 2026-12-19 (end-to-end run, real API + Supabase + fake Swiggy MCP, `MCP_MODE=fake`): the earlier run stopped after COD order and pay-back. This run covered the rest. **Live Swiggy was not run** (needs OAuth by a human; order placement is human-only).
+  - PASS, COD: room create, join, lines, lock, sync, confirm, place, track, split (sums to `to_pay`).
+  - PASS, UPI: place returns 202 `PENDING_PAYMENT` and the pickup code stays hidden. After the fake pay page settles, the next status check shows `paid` and the order is `PLACED`.
+  - PASS, marshal handover: wrong code 400 (`attempts_remaining` counts down), COD and UPI codes hand over, a repeat gives 409 `already-handed-over`. Pay-back: member marks paid, host confirms.
+  - PASS, Copilot: plan, chat intent, swap, schedule-lunch into a drop room, all with `mode: "ai"` once the model IDs were fixed (below). Groq fallback verified separately with `openai/gpt-oss-20b`.
+  - PASS, Fest: pass issue, forged QR rejected (`bad_signature`), food-court pre-order and handover (wrong 400, right 200, repeat 409), Dineout free table (replay 409), Scenes UPI ticket stays `pending_payment` until paid, then `confirmed`.
+  - PASS, checks: fake MCP 120, web Vitest 193, Playwright 30 (these mock the API), web typecheck and lint, ruff, mypy.
+  - NOT RUN: API pytest suites (remote database, slow), successful pass check-in (the demo event is March 2027, so `not_yet_valid` is correct today), UPI failed/expired paths, `cart_changed` and ambiguous-placement scenarios, live Dineout and Scenes.
+  - Found, config only: the `GEMINI_MODEL` and `GROQ_MODEL` values (`gemini-2.5-flash`, `llama-3.3-70b-versatile`) are retired, so both providers returned 404 and Copilot silently fell back to templates (`mode: "fallback"`). Working IDs: `gemini-3.1-flash-lite`, `openai/gpt-oss-20b`. Consider surfacing a provider 404 in `/readyz` or the dev tools.
+  - Found, config only: `django-environ` does not strip inline comments, so `MCP_MODE=fake   # fake | live` was read with the comment. Keep comments on their own line.
+  - Behaviour to confirm: `diet: ["veg","jain"]` resolves to `["veg"]` because the first base diet wins. `["jain","veg"]` keeps Jain.
+  - Test data left in the dev database: Saturday 01:30 break slots on the DEMO sections, demo rooms and orders for `student2` to `student6`, a Fest pass and pre-order for `student3`, a Dineout booking and a Scenes order.
+
 - 2026-12-17 (mcp-integration, lane A): fake MCP and the `swiggy/tools` wrappers aligned with the 2026-12-16 live tools and samples.
   - Fixtures for Food, Dineout and Scenes now carry the live input schemas (per-tool `_provenance`); Instamart stays provisional. The fake is stateful per user with the lane A scenarios, `/_fake/arm`, `/_fake/reset` and a fake pay page.
   - Wrappers: `swiggy/tools/{money,food,payments,dineout,scenes,flows}.py` (API in the swiggy-mcp-integration skill). `flows.py` holds model-free check-then-retry, payment-step and tracking-throttle helpers for Dineout/Scenes and the Copilot; Food placement uses `drop/services/placement.py`.
