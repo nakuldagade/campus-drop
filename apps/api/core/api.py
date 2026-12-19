@@ -26,9 +26,10 @@ from core.schemas import (
     MeUpdateIn,
     ProblemOut,
     ReadyChecks,
+    ReadyCopilot,
     ReadyOut,
 )
-from core.services import account, drop_bridge, health, otp, swiggy_bridge
+from core.services import account, copilot_bridge, drop_bridge, health, otp, swiggy_bridge
 from core.services.profile import ProfileUpdate, build_me, update_profile
 
 if TYPE_CHECKING:
@@ -205,5 +206,6 @@ async def readyz(request: HttpRequest) -> Status[ReadyOut]:
         status="ready" if ready else "not_ready",
         mcp_mode="live" if settings.MCP_MODE == "live" else "fake",
         checks=ReadyChecks(database="ok" if db_ok else "fail", mcp_base="ok" if mcp_ok else "fail"),
+        copilot=ReadyCopilot.model_validate(copilot_bridge.readiness()),
     )
     return Status(200 if ready else 503, out)

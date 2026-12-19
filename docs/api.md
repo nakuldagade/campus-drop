@@ -27,7 +27,7 @@ Base path: `/api/v1`. JSON is snake_case, IDs are UUIDs, timestamps are RFC 3339
 | `DELETE me` | `me_delete` | auth, CSRF | 204 | calls `swiggy.services.revoke_for_user` if present, then cascades; 3/h/user |
 | `GET campus/sections` | `campus_sections_list` | auth | 200 `{sections}` | active only, sorted by campus code then section code |
 | `GET healthz` | `healthz` | anon | 200 `{status:"ok"}` | no dependencies |
-| `GET readyz` | `readyz` | anon | 200 or 503 `{status, mcp_mode, checks}` | DB `SELECT 1` and DNS+TCP/TLS connect to `SWIGGY_MCP_BASE`, 2 s each, no tool call, not problem+json |
+| `GET readyz` | `readyz` | anon | 200 or 503 `{status, mcp_mode, checks, copilot}` | DB `SELECT 1` and DNS+TCP/TLS connect to `SWIGGY_MCP_BASE`, 2 s each, no tool call, not problem+json. `copilot` is `{status, providers[]}` with status `ok`, `degraded`, `unconfigured`, `unknown` or `disabled`, and per provider the last outcome this process saw (`status`, a fixed `reason` code such as `http_404` or `timeout`, `at`). It makes no LLM call and never changes the 200/503 decision, because Copilot falls back to templates. Held in memory per worker, cleared on restart. |
 
 Endpoints 9 to 13 (`swiggy/connect`, `auth/swiggy/callback`, `swiggy/status`, `swiggy/disconnect`, `dev/swiggy/tools`) are implemented in `apps/api/swiggy/api.py` and mounted from `config/api.py`.
 

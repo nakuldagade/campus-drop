@@ -17,6 +17,7 @@ TODO: symptoms (many `invalid_grant` or lock waits), how the row lock limits it,
 ## DB outage
 - The app connects through the pooler; migrations and tests use the session or direct connection.
 - `GET /api/v1/readyz` reports `database: fail`; `/api/v1/healthz` stays up.
+- `GET /api/v1/readyz` shows `copilot.status: degraded`: a configured LLM provider's last call failed and Copilot is on templates. Read the provider's `reason`: `http_404` or `http_400` usually means a retired or wrong model ID, `http_401` or `http_403` a bad key, `http_429` rate limiting, `timeout` or `transport` a network problem. Fix the env var and restart; the status returns to `ok` after the next successful call. `unconfigured` means no provider has both a key and a model.
 - After recovery, run `reconcile_placements` once (below) so any order left in `PLACING` is looked up. Never place it again by hand until the Swiggy app has been checked.
 
 ## Scheduled drop jobs
