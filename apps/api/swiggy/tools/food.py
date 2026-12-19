@@ -157,9 +157,13 @@ class Restaurant(ToolModel):
     sla: dict[str, Any] | None = None
     availability_status: str = _f("availabilityStatus", "availability_status", default="UNKNOWN")
     cost_for_two: Any = _f("costForTwo", "cost_for_two")
+    # Live `get_restaurant_menu` sends a boolean `isOpen` and no `availabilityStatus`.
+    open_flag: bool | None = _f("isOpen", "is_open")
 
     @property
     def is_open(self) -> bool:
+        if self.open_flag is not None:
+            return self.open_flag
         return self.availability_status.upper() == "OPEN"
 
     @property
@@ -279,7 +283,8 @@ class MenuItem(ToolModel):
 
 
 class MenuCategory(ToolModel):
-    name: str
+    # Live `get_restaurant_menu` names a category `title`; the fixtures and search_menu use `name`.
+    name: str = Field(validation_alias=AliasChoices("name", "title"))
     items: list[MenuItem] = Field(default_factory=list)
     subcategories: list[MenuCategory] = Field(default_factory=list)
 
