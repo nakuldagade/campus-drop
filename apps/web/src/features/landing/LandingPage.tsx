@@ -1,8 +1,12 @@
 import { CalendarClock, MapPin, Sparkles, Ticket, Truck, Users } from "lucide-react";
+import { Suspense } from "react";
 import { Link } from "react-router";
-import { ScooterRoad } from "@/components/ScooterRoad";
 import { Wordmark } from "@/components/Wordmark";
 import { linkButtonClass } from "@/components/ui/button";
+import { lazyPage } from "@/lib/lazyPage";
+
+// The animated road is decorative and pulls in framer-motion, so it loads after the first paint.
+const ScooterRoad = lazyPage(() => import("@/components/ScooterRoad"), "ScooterRoad");
 
 export const TEAM = [
   { name: "Paridhi Jain", role: "Team leader" },
@@ -85,7 +89,9 @@ export function LandingPage() {
                 See how it works
               </a>
             </div>
-            <ScooterRoad />
+            <Suspense fallback={<div aria-hidden="true" className="h-20 rounded-card bg-dark" />}>
+              <ScooterRoad />
+            </Suspense>
             <dl
               className="grid grid-cols-2 gap-3 lg:grid-cols-4"
               aria-label="Campus facts, as reported by the team"

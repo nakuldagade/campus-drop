@@ -1,28 +1,54 @@
 import { Navigate, Route, Routes } from "react-router";
 import { RequireAuth } from "./features/auth/RequireAuth";
-import { SignInPage } from "./features/auth/SignInPage";
-import { CopilotPage } from "./features/copilot/CopilotPage";
-import { DevToolsPage } from "./features/dev/DevToolsPage";
 import { LandingPage } from "./features/landing/LandingPage";
-import { CreateRoomPage } from "./features/drop/CreateRoom/CreateRoomPage";
-import { CheckoutPage } from "./features/drop/Checkout/CheckoutPage";
-import { DropTab } from "./features/drop/DropTab";
-import { OrderPage } from "./features/drop/Order/OrderPage";
-import { RoomPage } from "./features/drop/Room/RoomPage";
-import { MarshalPage } from "./features/marshal/MarshalPage";
-import { ProfilePage } from "./features/profile/ProfilePage";
-import { AroundPage } from "./features/fest/around/AroundPage";
-import { DineoutSlotsPage } from "./features/fest/around/DineoutSlotsPage";
-import { SceneEventPage } from "./features/fest/around/SceneEventPage";
-import { SceneOrderPage } from "./features/fest/around/SceneOrderPage";
-import { BookingsPage } from "./features/fest/BookingsPage";
-import { FestPage } from "./features/fest/FestPage";
-import { FestQueuePage } from "./features/fest/foodcourt/FestQueuePage";
-import { FoodCourtPage } from "./features/fest/foodcourt/FoodCourtPage";
-import { PassPage } from "./features/fest/PassPage";
-import { ScannerPage } from "./features/fest/scan/ScannerPage";
-import { HomePage } from "./features/shell/HomePage";
 import { ColumnLayout, RootLayout } from "./features/shell/Layouts";
+import { lazyPage } from "./lib/lazyPage";
+
+// Only the landing page and the auth guard ship in the main chunk. Every other page loads on
+// demand, one chunk per route, and shared code is split out automatically. Sign-in is lazy too:
+// its form pulls in Zod and React Hook Form, which a visitor reading the landing page never needs.
+const SignInPage = lazyPage(() => import("./features/auth/SignInPage"), "SignInPage");
+const HomePage = lazyPage(() => import("./features/shell/HomePage"), "HomePage");
+const DropTab = lazyPage(() => import("./features/drop/DropTab"), "DropTab");
+const CopilotPage = lazyPage(() => import("./features/copilot/CopilotPage"), "CopilotPage");
+const ProfilePage = lazyPage(() => import("./features/profile/ProfilePage"), "ProfilePage");
+const DevToolsPage = lazyPage(() => import("./features/dev/DevToolsPage"), "DevToolsPage");
+const CreateRoomPage = lazyPage(
+  () => import("./features/drop/CreateRoom/CreateRoomPage"),
+  "CreateRoomPage",
+);
+const RoomPage = lazyPage(() => import("./features/drop/Room/RoomPage"), "RoomPage");
+const CheckoutPage = lazyPage(
+  () => import("./features/drop/Checkout/CheckoutPage"),
+  "CheckoutPage",
+);
+const OrderPage = lazyPage(() => import("./features/drop/Order/OrderPage"), "OrderPage");
+const MarshalPage = lazyPage(() => import("./features/marshal/MarshalPage"), "MarshalPage");
+const FestPage = lazyPage(() => import("./features/fest/FestPage"), "FestPage");
+const PassPage = lazyPage(() => import("./features/fest/PassPage"), "PassPage");
+const ScannerPage = lazyPage(() => import("./features/fest/scan/ScannerPage"), "ScannerPage");
+const FoodCourtPage = lazyPage(
+  () => import("./features/fest/foodcourt/FoodCourtPage"),
+  "FoodCourtPage",
+);
+const FestQueuePage = lazyPage(
+  () => import("./features/fest/foodcourt/FestQueuePage"),
+  "FestQueuePage",
+);
+const AroundPage = lazyPage(() => import("./features/fest/around/AroundPage"), "AroundPage");
+const SceneEventPage = lazyPage(
+  () => import("./features/fest/around/SceneEventPage"),
+  "SceneEventPage",
+);
+const DineoutSlotsPage = lazyPage(
+  () => import("./features/fest/around/DineoutSlotsPage"),
+  "DineoutSlotsPage",
+);
+const SceneOrderPage = lazyPage(
+  () => import("./features/fest/around/SceneOrderPage"),
+  "SceneOrderPage",
+);
+const BookingsPage = lazyPage(() => import("./features/fest/BookingsPage"), "BookingsPage");
 
 export default function App() {
   return (
