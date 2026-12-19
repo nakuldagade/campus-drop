@@ -23,6 +23,14 @@
   - Found, config only: `django-environ` does not strip inline comments, so `MCP_MODE=fake   # fake | live` was read with the comment. Keep comments on their own line.
   - Behaviour to confirm: `diet: ["veg","jain"]` resolves to `["veg"]` because the first base diet wins. `["jain","veg"]` keeps Jain.
   - Test data left in the dev database: Saturday 01:30 break slots on the DEMO sections, demo rooms and orders for `student2` to `student6`, a Fest pass and pre-order for `student3`, a Dineout booking and a Scenes order.
+  - Follow-up run (same day, local Postgres 16, fake MCP, `MCP_MODE=fake`): API pytest suites **669 passed in 29 s** as one run. Order-safety failure paths, over HTTP against the real API:
+    - PASS, `cart_changed`: place returns 409 `cart-changed`, room `CART_CHANGED`, no `place_food_order` call. After re-sync and re-confirm it places once; a second place returns 409 `already-placed`.
+    - PASS, ambiguous placement: 504 with the order created reconciles through `get_food_orders` with a single send. 504 with nothing created sends once, then retries once. 504 with the lookup also failing returns 202 "checking, don't place again" with a single send, then settles to `PLACED`. A minimum-order rejection (`success:false`) ends `FAILED` with no retry.
+    - PASS, UPI failed: room `FAILED`, no pickup code, re-sync works. UPI refund initiated: room `CANCELLED`, no pickup code.
+    - PASS, double place: three simultaneous place requests with different idempotency keys gave one `PLACED` order, one `place_food_order` call and two 409 `placement-in-progress`.
+    - **DISCREPANCY, `upi_pending_forever`:** the ADR (0016) expects the order to stay unresolved at the 5 min cap after one `confirm_order`. Here the single `confirm_order` was made and the room then moved to `PLACED` with payment `paid` (51 polls, about 311 s). One `confirm_order` and no early placement match the ADR, but the end state does not. Not yet known whether the fake answers `confirm_order` with success under this scenario or the scenario arm scoped to `check_payment_status` did not hold. Needs a rerun with the arm unscoped, and a live check of what `confirm_order` returns for an unpaid UPI order.
+    - Test-harness traps, not app bugs: resetting the fake restarts its order counter, so ids collide with orders already stored (`drop_order_swiggy_id_uniq`); a half-used armed fault carries into the next test; `/_fake/reset` drops registered OAuth clients while the API keeps its client row.
+  - Still NOT RUN: successful pass check-in, UPI expired, live Swiggy (all domains).
 
 - 2026-12-17 (mcp-integration, lane A): fake MCP and the `swiggy/tools` wrappers aligned with the 2026-12-16 live tools and samples.
   - Fixtures for Food, Dineout and Scenes now carry the live input schemas (per-tool `_provenance`); Instamart stays provisional. The fake is stateful per user with the lane A scenarios, `/_fake/arm`, `/_fake/reset` and a fake pay page.
