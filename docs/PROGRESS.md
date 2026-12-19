@@ -11,6 +11,7 @@
 
 ## Notes
 
+- 2026-12-19 (live pass kit): added `docs/LIVE-PASS.md`, a human runbook for one real COD order against the real Swiggy MCP, and `manage.py swiggy_live_probe`, a read-only command that prints the field names and types of live responses (never values, only status words) to settle the open `get_food_orders` and tracking questions. Probe tests: 6. **The live pass itself has not been run**: it needs a human OAuth sign-in and a human-placed order.
 - 2026-12-19 (end-to-end run, real API + Supabase + fake Swiggy MCP, `MCP_MODE=fake`): the earlier run stopped after COD order and pay-back. This run covered the rest. **Live Swiggy was not run** (needs OAuth by a human; order placement is human-only).
   - PASS, COD: room create, join, lines, lock, sync, confirm, place, track, split (sums to `to_pay`).
   - PASS, UPI: place returns 202 `PENDING_PAYMENT` and the pickup code stays hidden. After the fake pay page settles, the next status check shows `paid` and the order is `PLACED`.
