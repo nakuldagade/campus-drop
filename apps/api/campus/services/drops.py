@@ -68,7 +68,11 @@ def phase(window: DropWindow, now: datetime | None = None) -> DropPhase:
 
 
 def active_pickup_point(campus: Campus) -> PickupPoint | None:
-    return campus.pickup_points.filter(is_active=True).order_by("name").first()
+    """The campus's drop pickup point: its OLDEST active one (ADR 0013).
+
+    Later points, such as the Fest food court's, are active too but must never take over the
+    drop windows, so the choice is by age, not by name."""
+    return campus.pickup_points.filter(is_active=True).order_by("created_at", "name").first()
 
 
 @transaction.atomic
@@ -91,15 +95,22 @@ def ensure_windows(campus: Campus, day: date) -> list[DropWindow]:
         by_start.setdefault(slot.start_time, []).append(slot.section)
     created_any = False
     for start, sections in by_start.items():
-        target, cutoff = targets_for(campus, day, start)
-        window, created = DropWindow.objects.get_or_create(
-            campus=campus,
-            pickup_point=point,
-            date=day,
-            break_start=start,
-            defaults={"delivery_target": target, "cutoff_at": cutoff},
+        # One window per distinct start, whichever pickup point it was made for: reuse it.
+        window = (
+            DropWindow.objects.filter(campus=campus, date=day, break_start=start)
+            .order_by("created_at")
+            .first()
         )
-        created_any = created_any or created
+        if window is None:
+            target, cutoff = targets_for(campus, day, start)
+            window, created = DropWindow.objects.get_or_create(
+                campus=campus,
+                pickup_point=point,
+                date=day,
+                break_start=start,
+                defaults={"delivery_target": target, "cutoff_at": cutoff},
+            )
+            created_any = created_any or created
         resolve(window).sections.add(*sections)
     if created_any and campus.auto_merge_gap_minutes > 0:
         _auto_merge(campus, day)

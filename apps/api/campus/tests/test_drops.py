@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from freezegun import freeze_time
 
-from campus.models import BreakSlot, DropWindow, Section
+from campus.models import BreakSlot, DropWindow, PickupPoint, Section
 from campus.services import drops
 from campus.services.drops import MergeRefused
 from core.testing import ApiClient
@@ -48,6 +48,46 @@ def test_ensure_windows_is_idempotent(world) -> None:
     drops.ensure_windows(campus, MON)
     drops.ensure_windows(campus, MON)
     assert DropWindow.objects.filter(campus=campus, date=MON).count() == 2
+
+
+def _later_point_sorting_first(campus) -> PickupPoint:
+    """Like the Fest seed: a second ACTIVE point, created later, whose name sorts before Gate 1's."""
+    point = PickupPoint.objects.get(campus=campus, name="Gate 1 pickup")
+    return PickupPoint.objects.create(campus=campus, gate=point.gate, name="Fest food court")
+
+
+def test_a_later_active_point_does_not_take_over_or_double_the_windows(world) -> None:
+    campus, point, *_ = world
+    fest = _later_point_sorting_first(campus)
+    assert fest.name < point.name  # the old by-name choice would have picked it
+    windows = drops.ensure_windows(campus, MON)
+    assert drops.active_pickup_point(campus) == point
+    assert [w.break_start.strftime("%H:%M") for w in windows] == ["11:30", "12:00"]
+    assert {w.pickup_point for w in windows} == {point}
+
+
+def test_windows_made_before_a_second_point_appears_are_reused(world) -> None:
+    campus, point, *_ = world
+    drops.ensure_windows(campus, MON)  # made on Gate 1 while it was the only point
+    _later_point_sorting_first(campus)
+    again = drops.ensure_windows(campus, MON)
+    assert len(again) == 2
+    assert DropWindow.objects.filter(campus=campus, date=MON).count() == 2
+    assert {w.pickup_point for w in again} == {point}
+
+
+def test_an_existing_window_on_another_point_is_reused_not_duplicated(world) -> None:
+    campus, *_ = world
+    fest = _later_point_sorting_first(campus)
+    # a window that already exists on the other point (older data) is kept as the one window
+    target, cutoff = drops.targets_for(campus, MON, datetime(2026, 12, 21, 11, 30).time())
+    DropWindow.objects.create(
+        campus=campus, pickup_point=fest, date=MON, break_start=datetime(2026, 12, 21, 11, 30).time(),
+        delivery_target=target, cutoff_at=cutoff,
+    )  # fmt: skip
+    windows = drops.ensure_windows(campus, MON)
+    starts = [w.break_start.strftime("%H:%M") for w in windows]
+    assert starts == ["11:30", "12:00"]  # 11:30 not doubled
 
 
 def test_no_windows_on_days_without_breaks(world) -> None:
