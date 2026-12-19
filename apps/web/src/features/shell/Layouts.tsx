@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 import { BottomTabs } from "@/components/BottomTabs";
 import { ConceptBanner } from "@/components/ConceptBanner";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { CallPanel } from "@/features/dev/CallPanel";
 
 /** Always-on chrome: concept banner and offline notice, then the page. */
 export function RootLayout() {
@@ -16,6 +17,7 @@ export function RootLayout() {
       <ConceptBanner />
       <OfflineBanner />
       <Outlet />
+      {import.meta.env.DEV ? <CallPanel /> : null}
     </div>
   );
 }

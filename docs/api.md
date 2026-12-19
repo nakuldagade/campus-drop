@@ -28,6 +28,7 @@ Base path: `/api/v1`. JSON is snake_case, IDs are UUIDs, timestamps are RFC 3339
 | `GET campus/sections` | `campus_sections_list` | auth | 200 `{sections}` | active only, sorted by campus code then section code |
 | `GET healthz` | `healthz` | anon | 200 `{status:"ok"}` | no dependencies |
 | `GET readyz` | `readyz` | anon | 200 or 503 `{status, mcp_mode, checks}` | DB `SELECT 1` and DNS+TCP/TLS connect to `SWIGGY_MCP_BASE`, 2 s each, no tool call, not problem+json |
+| `GET dev/swiggy/calls?since=N` | `dev_swiggy_calls` | auth | 200 `{mode, calls, last_seq}` | DEBUG only (404 otherwise, not mounted in production). The signed-in user's recent Swiggy MCP calls newer than `since`: seq, time, server, tool, ok or error, duration, tries, error class. In memory (last 200, lost on restart), no arguments or results. 120 per minute per user |
 
 Endpoints 9 to 13 (`swiggy/connect`, `auth/swiggy/callback`, `swiggy/status`, `swiggy/disconnect`, `dev/swiggy/tools`) are implemented in `apps/api/swiggy/api.py` and mounted from `config/api.py`.
 

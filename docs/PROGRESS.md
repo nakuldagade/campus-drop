@@ -11,6 +11,7 @@
 
 ## Notes
 
+- 2026-12-19 (dev call panel): a **Swiggy calls** panel in the dev web build lists the signed-in user's Swiggy MCP calls live (server, tool, duration, tries, status), fed by `GET /api/v1/dev/swiggy/calls?since=N`. It records only from `SwiggyClient._record` and only when `DEBUG` is on, keeps the last 200 calls in memory per process, and never stores arguments or results (DPDP). The endpoint is not mounted in production and the panel is gated by `import.meta.env.DEV` (checked: the production bundle has no panel text). Checked in a browser against the fake MCP: one Copilot plan showed 14 calls with full tool names. Tests: 10 API, 8 web. It replaces the terminal-filter workaround in `docs/DEMO.md`.
 - 2026-12-19 (end-to-end run, real API + Supabase + fake Swiggy MCP, `MCP_MODE=fake`): the earlier run stopped after COD order and pay-back. This run covered the rest. **Live Swiggy was not run** (needs OAuth by a human; order placement is human-only).
   - PASS, COD: room create, join, lines, lock, sync, confirm, place, track, split (sums to `to_pay`).
   - PASS, UPI: place returns 202 `PENDING_PAYMENT` and the pickup code stays hidden. After the fake pay page settles, the next status check shows `paid` and the order is `PLACED`.

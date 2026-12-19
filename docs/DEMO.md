@@ -65,9 +65,17 @@ payment and booking calls human-only.
 4. **Two browser windows**, signed in as `student1@example.edu` (host) and `student2@example.edu`
    (friend). The sign-in code prints in the API terminal. Both connect Swiggy once on **Profile**
    (instant in fake mode). Sign in `marshal1@example.edu` in a third window for scene 3.
-5. **Tool-call view.** The app has no live call panel yet (see "Gaps"), so show the API terminal
-   beside the browser, filtered to Swiggy calls only. This prints one line per call (server, tool,
-   status, time), never payloads:
+5. **Tool-call view.** The web app (dev build only, `pnpm -C apps/web dev`) shows a **Swiggy calls**
+   panel at the bottom right. Open it once; it stays open across reloads. Every call the backend
+   makes for the signed-in user appears within about 1.5 s: time, server, tool, duration, tries and
+   a green or red mark. It never shows arguments or results. Its header says "Swiggy MCP test
+   double" in fake mode and "live Swiggy" in live mode. Use **Clear** between takes.
+
+   The API must run in DEBUG (the default dev settings and `scripts/dev-api-local.sh` both do).
+   In production the panel and its endpoint do not exist. Each browser window shows only its own
+   user's calls, so the host window shows the host's, and the friend window the friend's.
+
+   Backup if the panel misbehaves: filter the API terminal to one line per call, never payloads:
 
    ```bash
    ./scripts/dev-api-local.sh 2>&1 | python3 -u -c "
@@ -79,7 +87,6 @@ payment and booking calls human-only.
            print(f\"{d['server']:8} {d['tool']:22} {d['status']:5} {d['duration_ms']:>5} ms\", flush=True)"
    ```
 
-   Run this in place of step 1's second terminal.
 6. **Hide secrets.** Never show `.env`, a shell with keys exported, or the Supabase dashboard.
    Browser at 110% zoom, notifications off, window about 390 px wide for the phone feel.
 
@@ -140,9 +147,9 @@ label visible.
 
 ## Gaps to fix or work around
 
-- **No live call panel.** The spec lists a dev side panel that shows tool calls as they happen. The
-  app only has `/dev/tools`, a read-only list of each server's tools. The filtered terminal above is
-  the workaround. A panel would make the "Swiggy MCP usage" criterion much clearer on screen.
+- **The call panel is dev-only and per user.** It is the on-screen proof of "Swiggy MCP usage", but
+  it is not in the production build, so record the video from `pnpm dev`, not a deployed site.
+  Crop or hide the dev-only label if it distracts; do not claim it is a product feature.
 - **Live Swiggy is unrecorded.** See "Be honest about fake versus live".
 - **Fest check-in** cannot succeed before March 2027.
 - **Instamart** is provisional (no live schema yet). Leave it out of the video.

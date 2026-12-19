@@ -33,7 +33,7 @@ from mcp.shared.exceptions import MCPError
 
 from core.models import AuditStatus
 from core.services.audit import record as audit_record
-from swiggy import oauth
+from swiggy import calllog, oauth
 from swiggy.errors import (
     SwiggyAuthExpired,
     SwiggyError,
@@ -382,6 +382,16 @@ class SwiggyMcp:
             "status": "error" if error else "ok",
             "attempts": attempts,
         }
+        if settings.DEBUG:  # dev call panel only: same payload-free fields, in memory
+            calllog.add(
+                self.hashed_user,
+                server=server,
+                tool=tool,
+                status=str(fields["status"]),
+                duration_ms=duration_ms,
+                attempts=attempts,
+                error_class=error_class,
+            )
         if error is not None:
             fields["error_class"] = error_class
             if isinstance(error, SwiggyToolError) and error.report_id:

@@ -20,9 +20,12 @@ from core import ratelimit
 from core.auth import SessionAuth
 from core.errors import NotFound, RateLimited, ValidationProblem
 from core.schemas import ProblemOut
-from swiggy import oauth, services
+from swiggy import calllog, oauth, services
+from swiggy.hashing import hash_user_id
 from swiggy.schemas import (
     ConnectOut,
+    DevCallOut,
+    DevCallsOut,
     DevServerError,
     DevServerOut,
     DevToolOut,
@@ -100,6 +103,36 @@ def build_router(*, include_dev: bool) -> Router:
         return DisconnectOut(upstream_revoked=upstream)
 
     if include_dev:
+
+        @router.get(
+            "/dev/swiggy/calls",
+            auth=auth,
+            response={200: DevCallsOut, **P401, **P429},
+            summary="DEV ONLY: this user's recent Swiggy MCP calls (payload-free)",
+            operation_id="dev_swiggy_calls",
+        )
+        async def dev_swiggy_calls(request: HttpRequest, since: int = 0) -> DevCallsOut:
+            if not settings.DEBUG:
+                raise NotFound()
+            await ratelimit.enforce(request, "swiggy-dev-calls", "120/m", per="user")
+            rows, latest = calllog.since(hash_user_id(_user(request).pk), max(since, 0))
+            return DevCallsOut(
+                mode="live" if settings.MCP_MODE == "live" else "fake",
+                calls=[
+                    DevCallOut(
+                        seq=c.seq,
+                        at=c.at,
+                        server=cast("Any", c.server),
+                        tool=c.tool,
+                        status="error" if c.status == "error" else "ok",
+                        duration_ms=c.duration_ms,
+                        attempts=c.attempts,
+                        error_class=c.error_class or None,
+                    )
+                    for c in rows
+                ],
+                last_seq=latest,
+            )
 
         @router.get(
             "/dev/swiggy/tools",

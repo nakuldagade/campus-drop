@@ -1077,6 +1077,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/swiggy/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DEV ONLY: this user's recent Swiggy MCP calls (payload-free) */
+        get: operations["dev_swiggy_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dev/swiggy/tools": {
         parameters: {
             query?: never;
@@ -3643,6 +3660,49 @@ export interface components {
             connected: false;
             /** Upstream Revoked */
             upstream_revoked: boolean;
+        };
+        /** DevCallOut */
+        DevCallOut: {
+            /** Seq */
+            seq: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Server
+             * @enum {string}
+             */
+            server: "food" | "im" | "dineout" | "scenes";
+            /** Tool */
+            tool: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "error";
+            /** Duration Ms */
+            duration_ms: number;
+            /** Attempts */
+            attempts: number;
+            /** Error Class */
+            error_class?: string | null;
+        };
+        /**
+         * DevCallsOut
+         * @description DEV ONLY. The signed-in user's recent Swiggy calls; never arguments or results.
+         */
+        DevCallsOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "fake" | "live";
+            /** Calls */
+            calls: components["schemas"]["DevCallOut"][];
+            /** Last Seq */
+            last_seq: number;
         };
         /** DevServerError */
         DevServerError: {
@@ -8511,6 +8571,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisconnectOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+        };
+    };
+    dev_swiggy_calls: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevCallsOut"];
                 };
             };
             /** @description Unauthorized */
