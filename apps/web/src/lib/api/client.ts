@@ -35,8 +35,14 @@ export interface RequestOptions {
   signal?: AbortSignal | undefined;
 }
 
-function buildUrl(path: string, query?: RequestOptions["query"]): string {
-  const url = new URL(`${API_BASE_URL.replace(/\/$/, "")}/${path.replace(/^\//, "")}`);
+/**
+ * API_BASE_URL may be absolute (local dev: http://localhost:8000/api/v1) or relative (a hosted
+ * build that proxies /api/v1 through the web host, so cookies stay same-origin). The second
+ * argument only matters for the relative case; an absolute base ignores it.
+ */
+export function buildUrl(path: string, query?: RequestOptions["query"]): string {
+  const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+  const url = new URL(`${API_BASE_URL.replace(/\/$/, "")}/${path.replace(/^\//, "")}`, origin);
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined) url.searchParams.set(k, String(v));
   }

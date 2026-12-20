@@ -1,0 +1,95 @@
+# Render blueprint: the API and the fake Swiggy MCP server. The web app is on Vercel (apps/web/vercel.json).
+# Secrets use `sync: false`: Render asks for them in its dashboard and they never live in this repo.
+# Walk-through, env table and caveats: docs/DEPLOY.md.
+#
+# The two public URLs below assume these service names are free on Render. If Render appends a
+# suffix, update FAKE_PUBLIC_BASE_URL, SWIGGY_MCP_BASE and apps/web/vercel.json to match.
+services:
+  - type: web
+    name: campus-drop-fake-mcp
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.fake-mcp
+    dockerContext: .
+    plan: starter # free spins down after 15 min and the fake forgets every OAuth client when it does
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8765"
+      - key: FAKE_PUBLIC_BASE_URL
+        value: https://campus-drop-fake-mcp.onrender.com
+
+  - type: web
+    name: campus-drop-api
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.api
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /api/v1/healthz
+    # Migrate on the direct (session) connection, then serve on the pooler. Render's pre-deploy
+    # hook is not on every plan, so migrations run as part of start.
+    dockerCommand: >-
+      sh -c "DB_USE_DIRECT=1 python manage.py migrate --noinput &&
+      exec uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log"
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: MCP_MODE
+        value: fake
+      - key: SWIGGY_MCP_BASE
+        value: https://campus-drop-fake-mcp.onrender.com
+      # Browser -> Vercel -> Render -> app: two proxies sit in front of the app.
+      - key: TRUSTED_PROXY_COUNT
+        value: "2"
+      - key: COPILOT_ENABLED
+        value: "true"
+      - key: LLM_PROVIDER_ORDER
+        value: gemini,groq
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      # ---- secrets and per-deploy values: you enter these in the Render dashboard ----
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: HASH_PEPPER
+        sync: false
+      - key: CONFIRMATION_TOKEN_SECRET
+        sync: false
+      - key: FERNET_KEYS
+        sync: false
+      - key: FEST_PASS_SIGNING_KEYS
+        sync: false
+      - key: DATABASE_URL # Supabase pooler string (port 6543)
+        sync: false
+      - key: DIRECT_DATABASE_URL # Supabase session/direct string (port 5432), used for migrations
+        sync: false
+      - key: ALLOWED_HOSTS # campus-drop-api.onrender.com,<your-vercel-domain>
+        sync: false
+      - key: FRONTEND_ORIGIN # https://<your-vercel-domain>
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS # https://<your-vercel-domain>
+        sync: false
+      - key: SWIGGY_OAUTH_REDIRECT_URI # https://<your-vercel-domain>/api/v1/auth/swiggy/callback
+        sync: false
+      - key: COLLEGE_EMAIL_DOMAINS
+        sync: false
+      - key: EMAIL_BACKEND # django.core.mail.backends.smtp.EmailBackend
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_USE_TLS
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
