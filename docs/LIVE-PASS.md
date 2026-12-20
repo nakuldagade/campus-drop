@@ -40,9 +40,9 @@ uv run python manage.py runserver 8000
 `~/.campus-drop-fest-key` exists if you ever ran `scripts/dev-api-local.sh`; if not, create one
 with `uv run python manage.py fest_keygen | tail -1 > ~/.campus-drop-fest-key`.
 
-In a second terminal run the web app (`pnpm -C apps/web dev`) and open http://localhost:5173.
-The call panel (bottom right; it arrives with the `feat/dev-call-panel` branch, so skip this check
-until that is merged) should say **live Swiggy**. If it says "test double", you are still on the
+In a second terminal run the web app with the call panel switched on
+(`VITE_SHOW_CALL_PANEL=true pnpm -C apps/web dev`) and open http://localhost:5173.
+The call panel (bottom right, once signed in) should say **live Swiggy**. If it says "test double", you are still on the
 fake server. Without the panel, the API terminal logs show the same calls.
 
 ## 2. Connect Swiggy (OAuth, you sign in)
@@ -102,4 +102,5 @@ live" table, and adds a result note to `docs/PROGRESS.md`.
 - Use the live order as the centre of scene 1 in `docs/DEMO.md`, and caption it plainly:
   "Live Swiggy MCP, real COD order". Keep the fake-server footage captioned "Swiggy MCP test double".
 - Do not claim the app is official or endorsed by Swiggy (the concept banner stays visible).
-- Record from the local dev build: the call panel is not in a production build.
+- Record from the local dev build: the call panel is not in a production build, and it only shows
+  when the web app is started with `VITE_SHOW_CALL_PANEL=true`.
