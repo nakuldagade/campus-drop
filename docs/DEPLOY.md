@@ -46,9 +46,10 @@ for `DIRECT_DATABASE_URL`. Migrations run automatically on every API start, on t
    strings, the SMTP settings, and the Gemini and Groq keys.
 3. For the four values that depend on the Vercel domain (`ALLOWED_HOSTS`, `FRONTEND_ORIGIN`,
    `CSRF_TRUSTED_ORIGINS`, `SWIGGY_OAUTH_REDIRECT_URI`), enter a placeholder now and fix them in step 5.
-4. Both services use the `starter` plan: the free plan sleeps after 15 minutes, which makes the first
-   page take about a minute, and the fake server forgets every OAuth client when it sleeps or
-   restarts (see caveats). Switch to `free` in `render.yaml` only if you accept that.
+4. Both services use the `free` plan, which needs no card. It sleeps after 15 minutes without traffic,
+   so the first page after idle takes about a minute, and the fake server forgets every OAuth client
+   when it sleeps or restarts (see caveats). For a demo that must stay connected, switch both to
+   `starter` in `render.yaml` (needs a card, about $7 per service per month).
 5. Check `https://campus-drop-api.onrender.com/api/v1/readyz` shows `"status": "ready"` and
    `"mcp_mode": "fake"`. If Render added a suffix to the service names, update `vercel.json`,
    `FAKE_PUBLIC_BASE_URL` and `SWIGGY_MCP_BASE`.

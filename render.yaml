@@ -10,7 +10,9 @@ services:
     runtime: docker
     dockerfilePath: ./infra/Dockerfile.fake-mcp
     dockerContext: .
-    plan: starter # free spins down after 15 min and the fake forgets every OAuth client when it does
+    # Free sleeps after 15 min idle, and the fake keeps its OAuth clients in memory, so it forgets them
+    # then. For a demo that must stay connected, switch both services to `starter` (needs a card).
+    plan: free
     healthCheckPath: /healthz
     envVars:
       - key: PORT
@@ -23,7 +25,7 @@ services:
     runtime: docker
     dockerfilePath: ./infra/Dockerfile.api
     dockerContext: .
-    plan: starter
+    plan: free
     healthCheckPath: /api/v1/healthz
     # Migrate on the direct (session) connection, then serve on the pooler. Render's pre-deploy
     # hook is not on every plan, so migrations run as part of start.
