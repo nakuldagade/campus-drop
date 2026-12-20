@@ -71,3 +71,12 @@ Hosting constraints:
   - timezone correctness (IST campus, UTC storage).
 - Playwright uses the host's early lock instead of waiting for cut-off.
 - Without cron in production, rooms still lock as soon as anyone looks at them. Only the unattended sync depends on cron.
+
+## Amendment, 2026-12-19: more than one active pickup point
+
+The Fest seed adds a second active pickup point ("Fest food court") to the same campus. Choosing "the" active point by name picked it over "Gate 1 pickup", and because the unique key includes the pickup point, `ensure_windows` made a second window for every start time. The Monday list showed each time twice.
+
+- **The drop point is the campus's oldest active pickup point** (`created_at`, then name). Later points, such as vendor points, never take over drop windows.
+- **There is one window per distinct break start, whatever the point.** `ensure_windows` reuses an existing window for that start before creating one.
+- Existing duplicate rows are not deleted by code. Clean them up by hand (see `docs/runbook.md`).
+

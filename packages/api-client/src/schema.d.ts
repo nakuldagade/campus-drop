@@ -1686,6 +1686,19 @@ export interface components {
              */
             mcp_base: "ok" | "fail";
         };
+        /**
+         * ReadyCopilot
+         * @description Copilot never fails readiness (it falls back to templates); this says why it might be.
+         */
+        ReadyCopilot: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "degraded" | "unconfigured" | "unknown" | "disabled";
+            /** Providers */
+            providers: components["schemas"]["ReadyProvider"][];
+        };
         /** ReadyOut */
         ReadyOut: {
             /**
@@ -1699,6 +1712,21 @@ export interface components {
              */
             mcp_mode: "fake" | "live";
             checks: components["schemas"]["ReadyChecks"];
+            copilot: components["schemas"]["ReadyCopilot"];
+        };
+        /** ReadyProvider */
+        ReadyProvider: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "error" | "unknown";
+            /** Reason */
+            reason?: string | null;
+            /** At */
+            at?: string | null;
         };
         /** BreakSlotOut */
         BreakSlotOut: {

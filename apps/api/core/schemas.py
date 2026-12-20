@@ -304,7 +304,22 @@ class ReadyChecks(Schema):
     mcp_base: Literal["ok", "fail"]
 
 
+class ReadyProvider(Schema):
+    name: str
+    status: Literal["ok", "error", "unknown"]
+    reason: str | None = None  # a fixed code such as http_404 or timeout, never content
+    at: datetime | None = None
+
+
+class ReadyCopilot(Schema):
+    """Copilot never fails readiness (it falls back to templates); this says why it might be."""
+
+    status: Literal["ok", "degraded", "unconfigured", "unknown", "disabled"]
+    providers: list[ReadyProvider]
+
+
 class ReadyOut(Schema):
     status: Literal["ready", "not_ready"]
     mcp_mode: Literal["fake", "live"]
     checks: ReadyChecks
+    copilot: ReadyCopilot

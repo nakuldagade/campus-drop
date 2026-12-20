@@ -24,6 +24,7 @@ from copilot.llm.base import LLMError, LLMProvider, LLMResult, Msg
 from copilot.llm.gemini import GeminiProvider
 from copilot.llm.groq import GroqProvider
 from core.models import AuditStatus
+from core.services import provider_health
 from core.services.audit import record
 
 logger = structlog.get_logger("copilot.llm")
@@ -98,6 +99,7 @@ class LLMRouter:
                 messages, json_schema=schema, temperature=temperature, max_tokens=max_tokens
             )
         except LLMError as exc:
+            provider_health.record(provider.name, ok=False, reason=str(exc))
             await self._metric(
                 CallMetric(
                     provider=provider.name,
@@ -108,6 +110,7 @@ class LLMRouter:
                 )
             )
             raise
+        provider_health.record(provider.name, ok=True)
         await self._metric(
             CallMetric(
                 provider=provider.name,

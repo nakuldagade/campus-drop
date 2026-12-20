@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { InlineError } from "@/components/InlineError";
 import { Money } from "@/components/Money";
 import { LoadingRegion, Skeleton } from "@/components/Skeleton";

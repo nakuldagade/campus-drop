@@ -68,7 +68,11 @@ def phase(window: DropWindow, now: datetime | None = None) -> DropPhase:
 
 
 def active_pickup_point(campus: Campus) -> PickupPoint | None:
-    return campus.pickup_points.filter(is_active=True).order_by("name").first()
+    """The campus's drop pickup point: its OLDEST active one (ADR 0013).
+
+    Later points, such as the Fest food court's, are active too but must never take over the
+    drop windows, so the choice is by age, not by name."""
+    return campus.pickup_points.filter(is_active=True).order_by("created_at", "name").first()
 
 
 @transaction.atomic
@@ -91,15 +95,22 @@ def ensure_windows(campus: Campus, day: date) -> list[DropWindow]:
         by_start.setdefault(slot.start_time, []).append(slot.section)
     created_any = False
     for start, sections in by_start.items():
-        target, cutoff = targets_for(campus, day, start)
-        window, created = DropWindow.objects.get_or_create(
-            campus=campus,
-            pickup_point=point,
-            date=day,
-            break_start=start,
-            defaults={"delivery_target": target, "cutoff_at": cutoff},
+        # One window per distinct start, whichever pickup point it was made for: reuse it.
+        window = (
+            DropWindow.objects.filter(campus=campus, date=day, break_start=start)
+            .order_by("created_at")
+            .first()
         )
-        created_any = created_any or created
+        if window is None:
+            target, cutoff = targets_for(campus, day, start)
+            window, created = DropWindow.objects.get_or_create(
+                campus=campus,
+                pickup_point=point,
+                date=day,
+                break_start=start,
+                defaults={"delivery_target": target, "cutoff_at": cutoff},
+            )
+            created_any = created_any or created
         resolve(window).sections.add(*sections)
     if created_any and campus.auto_merge_gap_minutes > 0:
         _auto_merge(campus, day)
@@ -186,23 +197,39 @@ def merge_windows(windows: Iterable[DropWindow], now: datetime | None = None) ->
     return target
 
 
-def my_drop(user_section: Section | None, day: date) -> DropWindow | None:
-    """The section's drop on `day` (via its break slot), following merged_into."""
+def my_drop(
+    user_section: Section | None, day: date, now: datetime | None = None
+) -> DropWindow | None:
+    """The section's drop on `day` (via its break slots), following merged_into.
+
+    A section can have several break slots a day. Pick the first drop still open for orders; if
+    none is open, the first one in progress (locked or delivering, so tracking stays reachable);
+    otherwise the latest one, so a finished day shows its last drop rather than its first.
+    """
     if user_section is None:
         return None
-    slot = (
-        BreakSlot.objects.filter(section=user_section, weekday=day.weekday())
-        .order_by("start_time")
-        .first()
+    now = now or timezone.now()
+    slots = BreakSlot.objects.filter(section=user_section, weekday=day.weekday()).order_by(
+        "start_time"
     )
-    if slot is None:
+    candidates: list[DropWindow] = []
+    for slot in slots:
+        window = (
+            DropWindow.objects.filter(
+                campus=user_section.campus, date=day, break_start=slot.start_time
+            )
+            .select_related("pickup_point__gate", "merged_into__pickup_point__gate")
+            .first()
+        )
+        if window is not None:
+            candidates.append(resolve(window))
+    if not candidates:
         return None
-    window = (
-        DropWindow.objects.filter(campus=user_section.campus, date=day, break_start=slot.start_time)
-        .select_related("pickup_point__gate", "merged_into__pickup_point__gate")
-        .first()
-    )
-    return resolve(window) if window else None
+    for wanted in (("open",), ("locked", "delivering")):
+        for window in candidates:
+            if phase(window, now) in wanted:
+                return window
+    return candidates[-1]
 
 
 def summaries(windows: Iterable[DropWindow], now: datetime | None = None) -> list[dict[str, Any]]:

@@ -17,6 +17,7 @@ TODO: symptoms (many `invalid_grant` or lock waits), how the row lock limits it,
 ## DB outage
 - The app connects through the pooler; migrations and tests use the session or direct connection.
 - `GET /api/v1/readyz` reports `database: fail`; `/api/v1/healthz` stays up.
+- `GET /api/v1/readyz` shows `copilot.status: degraded`: a configured LLM provider's last call failed and Copilot is on templates. Read the provider's `reason`: `http_404` or `http_400` usually means a retired or wrong model ID, `http_401` or `http_403` a bad key, `http_429` rate limiting, `timeout` or `transport` a network problem. Fix the env var and restart; the status returns to `ok` after the next successful call. `unconfigured` means no provider has both a key and a model.
 - After recovery, run `reconcile_placements` once (below) so any order left in `PLACING` is looked up. Never place it again by hand until the Swiggy app has been checked.
 
 ## Scheduled drop jobs
@@ -51,3 +52,21 @@ Check the output line `purged {...}` in the job logs; alert if the job has not r
 - Rotate: put the new line first and keep the old one until the fest is over.
 - Loss of every key invalidates issued QR codes; passes are re-signed on the next read after a new key is set.
 - Offline scanners cannot see revocations or scans from other devices. Reload the scanner page after rotating a key.
+
+## Duplicate drop windows (the same time listed twice)
+
+Older databases may hold two windows for one start time: one on "Gate 1 pickup" and one on "Fest food court". The code no longer makes new ones. To find and remove the extras (only those with no rooms), in `manage.py shell`:
+
+```python
+from django.db.models import Count
+from campus.models import DropWindow
+dup = DropWindow.objects.values("campus_id", "date", "break_start").annotate(n=Count("id")).filter(n__gt=1)
+for d in dup:
+    rows = DropWindow.objects.filter(campus_id=d["campus_id"], date=d["date"], break_start=d["break_start"]).order_by("created_at")
+    for w in rows[1:]:
+        print(w.pickup_point.name, w.date, w.break_start, "rooms:", w.rooms.count())  # review first
+        # if rooms == 0: w.delete()
+```
+
+Keep the oldest window. If an extra has rooms, move or finish them first; do not delete it.
+
