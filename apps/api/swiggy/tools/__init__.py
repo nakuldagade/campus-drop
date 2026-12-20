@@ -71,8 +71,17 @@ def parse[M: BaseModel](model: type[M], payload: Any, *, tool_name: str) -> M:
     try:
         return model.model_validate(unwrap(payload))
     except ValidationError as exc:
+        # Field paths and error types only: never the input values (payload-free logs).
+        fields = [
+            ".".join(str(p) for p in err["loc"][:6]) + ":" + err["type"]
+            for err in exc.errors(include_input=False, include_url=False)[:8]
+        ]
         logger.error(
-            "swiggy.parse_failed", tool=tool_name, error_count=exc.error_count(), status="error"
+            "swiggy.parse_failed",
+            tool=tool_name,
+            error_count=exc.error_count(),
+            fields=fields,
+            status="error",
         )
         raise SwiggyUpstreamError() from None
 

@@ -271,3 +271,57 @@ def test_admin_merge_action(world, monkeypatch: pytest.MonkeyPatch) -> None:
             RequestFactory().post("/"), DropWindow.objects.filter(pk__in=[w1.pk, w2.pk])
         )
     assert messages_sent and messages_sent[0].startswith("Merged")
+
+
+@pytest.fixture
+def two_slot_section(world) -> tuple[Any, Section]:
+    campus, *_ = world
+    section = f.make_section(campus, "D1", "11:30")
+    f.make_section(campus, "D1", "13:30")  # a second break slot on the same section and day
+    drops.ensure_windows(campus, MON)
+    return campus, section
+
+
+def _hhmm(window: DropWindow | None) -> str | None:
+    return window.break_start.strftime("%H:%M") if window else None
+
+
+def test_my_drop_prefers_earliest_open_slot(two_slot_section) -> None:
+    _, section = two_slot_section
+    assert _hhmm(drops.my_drop(section, MON, utc(4, 0))) == "11:30"  # both open: earliest
+
+
+def test_my_drop_skips_a_slot_past_its_cutoff(two_slot_section) -> None:
+    """The reported bug: 11:30 closed to orders (cut-off 11:00 IST) while 13:30 is still open."""
+    _, section = two_slot_section
+    assert _hhmm(drops.my_drop(section, MON, utc(5, 45))) == "13:30"
+
+
+def test_my_drop_keeps_an_in_progress_drop_when_none_is_open(two_slot_section) -> None:
+    _, section = two_slot_section
+    # 13:30 is past its cut-off (13:00 IST = 07:30 UTC) but not yet delivered; 11:30 is done.
+    assert _hhmm(drops.my_drop(section, MON, utc(7, 45))) == "13:30"
+
+
+def test_my_drop_falls_back_to_the_latest_when_all_are_over(two_slot_section) -> None:
+    _, section = two_slot_section
+    assert _hhmm(drops.my_drop(section, MON, utc(15, 0))) == "13:30"
+
+
+def test_my_drop_single_slot_unchanged_even_when_closed(world) -> None:
+    campus, _, a, *_ = world
+    drops.ensure_windows(campus, MON)
+    assert _hhmm(drops.my_drop(a, MON, utc(5, 45))) == "11:30"
+    assert _hhmm(drops.my_drop(a, MON, utc(15, 0))) == "11:30"
+    assert drops.my_drop(None, MON, utc(4, 0)) is None
+
+
+def test_today_view_uses_the_open_slot(two_slot_section, db: None) -> None:
+    from campus.services import today
+
+    _, section = two_slot_section
+    user = f.make_user(section)
+    with freeze_time(utc(5, 45)):  # Monday 11:15 IST: 11:30 is closed to orders, 13:30 is open
+        body = today.today_view(user)
+    assert body["my_drop"]["break_start"] == "13:30"
+    assert body["my_drop"]["phase"] == "open"

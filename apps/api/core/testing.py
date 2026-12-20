@@ -12,6 +12,7 @@ from django.test import Client
 
 from campus.models import BreakSlot, Campus, Section
 from core.models import User
+from core.services import provider_health
 
 API = "/api/v1"
 CODE_RE = re.compile(r"\b(\d{6})\b")
@@ -71,6 +72,12 @@ def last_code() -> str:
 @pytest.fixture(autouse=True)
 def _clean_mail() -> None:
     mail.outbox.clear()
+
+
+@pytest.fixture(autouse=True)
+def _clean_provider_health() -> None:
+    """Provider health is process-wide; no test sees another test's outcomes."""
+    provider_health.reset()
 
 
 @pytest.fixture

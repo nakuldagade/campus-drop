@@ -134,6 +134,31 @@ def test_restaurant_search() -> None:
     assert f.Restaurant.model_validate({"id": "r", "name": "n"}).eta_text is None
 
 
+def test_live_menu_category_is_titled_not_named() -> None:
+    """Live get_restaurant_menu calls a category `title` (found in the first live run)."""
+    payload = {
+        "restaurant": {"id": "r1", "name": "R", "isOpen": True},
+        "categories": [
+            {
+                "title": "Recommended",
+                "items": [{"id": "i1", "name": "Dish", "price": 19900, "inStock": 1}],
+                "totalItems": 1,
+                "hasMoreItems": False,
+            }
+        ],
+        "page": 1,
+        "pageSize": 8,
+        "hasMore": False,
+    }
+    menu = parse(f.Menu, payload, tool_name="get_restaurant_menu")
+    assert [(label, item.id) for label, item in menu.flat_items()] == [("Recommended", "i1")]
+    # The menu's restaurant carries a boolean `isOpen`, not `availabilityStatus`.
+    assert menu.restaurant is not None
+    assert menu.restaurant.is_open
+    closed = f.Restaurant.model_validate({"id": "r", "name": "n", "isOpen": False})
+    assert not closed.is_open
+
+
 def test_menu_flattening_and_orderable() -> None:
     fake = Fake()
     menu = parse(

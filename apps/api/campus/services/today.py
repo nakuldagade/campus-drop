@@ -54,7 +54,7 @@ def today_view(user: User, debug_date: dt.date | None = None) -> dict[str, Any]:
     campus = section.campus
     day = debug_date if (debug_date and settings.DEBUG) else drops.campus_today(campus, now)
     windows = drops.ensure_windows(campus, day)
-    mine = drops.my_drop(section, day)
+    mine = drops.my_drop(section, day, now)
     needed = {w.pk: w for w in windows}
     if mine is not None:
         needed.setdefault(mine.pk, mine)

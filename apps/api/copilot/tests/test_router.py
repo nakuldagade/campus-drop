@@ -226,3 +226,19 @@ def test_schema_and_json_helpers() -> None:
 
 class _Two(BaseModel):
     a: int
+
+
+# ---- provider health, read by /readyz ---------------------------------------------------------
+
+
+async def test_router_records_provider_outcomes_for_readyz() -> None:
+    from core.services import provider_health
+
+    broken = ScriptedProvider("gemini", [LLMUnavailable("http_404")])
+    working = ScriptedProvider("groq", [{"text": "ok"}])
+    router = LLMRouter([broken, working])
+    await router.complete_model(MSGS, Explanation, node="explain")
+    bad = provider_health.last("gemini")
+    good = provider_health.last("groq")
+    assert bad is not None and (bad.status, bad.reason) == ("error", "http_404")
+    assert good is not None and (good.status, good.reason) == ("ok", None)

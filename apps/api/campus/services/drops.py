@@ -197,23 +197,39 @@ def merge_windows(windows: Iterable[DropWindow], now: datetime | None = None) ->
     return target
 
 
-def my_drop(user_section: Section | None, day: date) -> DropWindow | None:
-    """The section's drop on `day` (via its break slot), following merged_into."""
+def my_drop(
+    user_section: Section | None, day: date, now: datetime | None = None
+) -> DropWindow | None:
+    """The section's drop on `day` (via its break slots), following merged_into.
+
+    A section can have several break slots a day. Pick the first drop still open for orders; if
+    none is open, the first one in progress (locked or delivering, so tracking stays reachable);
+    otherwise the latest one, so a finished day shows its last drop rather than its first.
+    """
     if user_section is None:
         return None
-    slot = (
-        BreakSlot.objects.filter(section=user_section, weekday=day.weekday())
-        .order_by("start_time")
-        .first()
+    now = now or timezone.now()
+    slots = BreakSlot.objects.filter(section=user_section, weekday=day.weekday()).order_by(
+        "start_time"
     )
-    if slot is None:
+    candidates: list[DropWindow] = []
+    for slot in slots:
+        window = (
+            DropWindow.objects.filter(
+                campus=user_section.campus, date=day, break_start=slot.start_time
+            )
+            .select_related("pickup_point__gate", "merged_into__pickup_point__gate")
+            .first()
+        )
+        if window is not None:
+            candidates.append(resolve(window))
+    if not candidates:
         return None
-    window = (
-        DropWindow.objects.filter(campus=user_section.campus, date=day, break_start=slot.start_time)
-        .select_related("pickup_point__gate", "merged_into__pickup_point__gate")
-        .first()
-    )
-    return resolve(window) if window else None
+    for wanted in (("open",), ("locked", "delivering")):
+        for window in candidates:
+            if phase(window, now) in wanted:
+                return window
+    return candidates[-1]
 
 
 def summaries(windows: Iterable[DropWindow], now: datetime | None = None) -> list[dict[str, Any]]:
