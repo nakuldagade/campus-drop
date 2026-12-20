@@ -21,6 +21,7 @@ import type {
   RoomState,
   SplitOut,
   TrackOut,
+  DevCallsOut,
   DevToolsOut,
   EmailStartOut,
   EmailVerifyOut,
@@ -83,6 +84,9 @@ export const api = {
     apiJson<SwiggyConnectOut>("swiggy/connect", { query: { return_to: returnTo } }),
   swiggyStatus: () => apiJson<SwiggyStatusOut>("swiggy/status"),
   swiggyDisconnect: () => apiJson<SwiggyDisconnectOut>("swiggy/disconnect", { method: "POST" }),
+
+  /** DEV ONLY: this user's Swiggy MCP calls newer than `since` (payload-free). */
+  devCalls: (since: number) => apiJson<DevCallsOut>("dev/swiggy/calls", { query: { since } }),
 
   devTools: (opts: { server?: McpServerName; refresh?: boolean } = {}) =>
     apiJson<DevToolsOut>("dev/swiggy/tools", {

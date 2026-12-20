@@ -51,6 +51,25 @@ class DevServerOut(Schema):
     error: DevServerError | None
 
 
+class DevCallOut(Schema):
+    seq: int
+    at: datetime
+    server: ServerName
+    tool: str
+    status: Literal["ok", "error"]
+    duration_ms: int
+    attempts: int
+    error_class: str | None = None
+
+
+class DevCallsOut(Schema):
+    """DEV ONLY. The signed-in user's recent Swiggy calls; never arguments or results."""
+
+    mode: Literal["fake", "live"]
+    calls: list[DevCallOut]
+    last_seq: int
+
+
 class DevToolsOut(Schema):
     mode: Literal["fake", "live"]
     generated_at: datetime

@@ -24,3 +24,33 @@ export const useDraftStore = create<DraftStore>((set) => ({
       return { drafts: rest };
     }),
 }));
+
+const PANEL_KEY = "dev.callPanel.open";
+
+function readPanelOpen(): boolean {
+  try {
+    return window.localStorage.getItem(PANEL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** DEV ONLY: whether the Swiggy call panel is expanded (kept across reloads while recording). */
+interface DevPanelStore {
+  open: boolean;
+  toggle: () => void;
+}
+
+export const useDevPanelStore = create<DevPanelStore>((set) => ({
+  open: readPanelOpen(),
+  toggle: () =>
+    set((s) => {
+      const open = !s.open;
+      try {
+        window.localStorage.setItem(PANEL_KEY, open ? "1" : "0");
+      } catch {
+        // storage unavailable: the panel still toggles for this session
+      }
+      return { open };
+    }),
+}));

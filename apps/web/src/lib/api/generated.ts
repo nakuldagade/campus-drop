@@ -22,6 +22,8 @@ export type SwiggyDisconnectOut = S["DisconnectOut"];
 export type DevTool = S["DevToolOut"];
 export type DevServerTools = S["DevServerOut"];
 export type DevToolsOut = S["DevToolsOut"];
+export type DevCall = S["DevCallOut"];
+export type DevCallsOut = S["DevCallsOut"];
 
 export type DietPreference = MeOut["diet_preferences"][number];
 export type BaseDiet = Exclude<DietPreference, "high_protein">;
