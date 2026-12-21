@@ -149,7 +149,10 @@ def test_auto_merge_gap(world) -> None:
     campus, *_ = world
     campus.auto_merge_gap_minutes = 30
     campus.save()
-    windows = drops.ensure_windows(campus, MON)
+    # Frozen like the other cut-off tests: MON is a fixed date, so on the day itself (or later) the
+    # real clock is past the cut-off and the windows are no longer merged.
+    with freeze_time(utc(4, 0)):
+        windows = drops.ensure_windows(campus, MON)
     assert len(windows) == 1
     assert windows[0].delivery_target == utc(6, 35)
 

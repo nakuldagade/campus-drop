@@ -9,6 +9,6 @@ import os
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.prod")
 
-from config.asgi import application as app  # noqa: E402
+from config.asgi import application as app
 
 __all__ = ["app"]
