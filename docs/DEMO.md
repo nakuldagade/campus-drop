@@ -65,10 +65,12 @@ payment and booking calls human-only.
 4. **Two browser windows**, signed in as `student1@example.edu` (host) and `student2@example.edu`
    (friend). The sign-in code prints in the API terminal. Both connect Swiggy once on **Profile**
    (instant in fake mode). Sign in `marshal1@example.edu` in a third window for scene 2.
-5. **Tool-call view.** The web app (dev build only, `pnpm -C apps/web dev`) shows a **Swiggy calls**
-   panel at the bottom right. Open it once; it stays open across reloads. Every call the backend
-   makes for the signed-in user appears within about 1.5 s: time, server, tool, duration, tries and
-   a green or red mark. It never shows arguments or results. Its header says "Swiggy MCP test
+5. **Tool-call view (optional, off by default).** The panel is hidden unless you start the web app
+   with `VITE_SHOW_CALL_PANEL=true pnpm -C apps/web dev` (dev build only). Plain
+   `pnpm -C apps/web dev` shows no panel, which is the way to record scenes without it. With the
+   switch on, a **Swiggy calls** panel appears at the bottom right once you are signed in. Open it
+   once; it stays open across reloads. Every call the backend makes for the signed-in user appears
+   within about 1.5 s: time, server, tool, duration, tries and a green or red mark. It never shows arguments or results. Its header says "Swiggy MCP test
    double" in fake mode and "live Swiggy" in live mode. Use **Clear** between takes.
 
    The API must run in DEBUG (the default dev settings and `scripts/dev-api-local.sh` both do).
@@ -154,8 +156,9 @@ label visible.
 
 ## Gaps to fix or work around
 
-- **The call panel is dev-only and per user.** It is the on-screen proof of "Swiggy MCP usage", but
-  it is not in the production build, so record the video from `pnpm dev`, not a deployed site.
+- **The call panel is dev-only, opt-in and per user.** It is the on-screen proof of "Swiggy MCP
+  usage", but it is hidden unless `VITE_SHOW_CALL_PANEL=true` and it is not in the production
+  build, so record the video from `pnpm dev`, not a deployed site.
   Crop or hide the dev-only label if it distracts; do not claim it is a product feature.
 - **Live Swiggy is unrecorded.** See "Be honest about fake versus live".
 - **Fest check-in** cannot succeed before March 2027.
