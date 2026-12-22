@@ -1,5 +1,7 @@
 # Campus Drop by INNOVENTORS: Claude Code build kit
 
+**Live site:** <https://campus-drop-web.vercel.app> (deployment guide: [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md))
+
 > **Working on the code?** Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This kit sets up a repository so Claude Code can build Campus Drop by INNOVENTORS (pitched to Swiggy as the "Swiggy Campus" concept) as a shipping-quality product: Campus Drop, Budget Copilot and Fest Mode on Swiggy MCP. Every Swiggy, LLM and database call runs on the backend.

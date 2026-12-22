@@ -19,7 +19,10 @@ export function RootLayout() {
       <ConceptBanner />
       <OfflineBanner />
       <Outlet />
-      {import.meta.env.DEV ? <CallPanel /> : null}
+      {/* Opt in with VITE_SHOW_CALL_PANEL=true. Inline, so a production build strips it. */}
+      {import.meta.env.DEV && import.meta.env.VITE_SHOW_CALL_PANEL === "true" ? (
+        <CallPanel />
+      ) : null}
     </div>
   );
 }
