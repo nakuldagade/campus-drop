@@ -2,7 +2,7 @@
 
 Read `CLAUDE.md` (the rules that apply to every change), then `docs/PROGRESS.md` (what is built,
 what is not verified) and `docs/adr/` (why things are the way they are). `BUILD_PROMPT.md` is the
-full spec. The README describes the original build kit.
+full spec. How the repo was set up for Claude Code is in `docs/BUILD-KIT.md`.
 
 ## Set up
 
