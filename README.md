@@ -1,5 +1,7 @@
 # Campus Drop by INNOVENTORS
 
+![Campus Drop: 5,000 students, one 1-hour break, one gate. One group order per section, on Swiggy MCP.](docs/images/banner.png)
+
 **Order lunch with your section, not alone.** Campus Drop lets students at a college pool their food orders into one
 group order timed to their break, pick it up together at one gate, and split the bill automatically. It is built on
 [Swiggy's MCP servers](https://mcp.swiggy.com/builders) (Food, Instamart, Dineout and Scenes).
@@ -8,7 +10,7 @@ group order timed to their break, pick it up together at one gate, and split the
 > for Thought Challenge 2.0*. It is not made, endorsed or certified by Swiggy. "Swiggy" and its logo belong to their
 > owners; the app shows a "Powered by Swiggy" mark next to anything that comes from Swiggy, as the brand guidelines ask.
 
-**Live demo:** <https://campus-drop-kohl.vercel.app>
+**Live demo:** <https://campus-drop-web.vercel.app/>
 Sign-in is limited to college email addresses, and the demo talks to the real Swiggy service, so treat it as a
 preview. The safest way to try everything is the local setup below, which uses a built-in fake Swiggy server.
 
@@ -38,6 +40,75 @@ Campus Drop has three parts. Each can be used on its own.
 4. **Place.** The server places one Swiggy order, then tracks it.
 5. **Collect.** Everyone shows their 4-digit code at the pickup point. The marshal marks each handover.
 6. **Split.** Each person's share is computed in whole paise, so the split always adds up to the bill.
+
+## Screenshots
+
+Recorded from the app running against the built-in fake Swiggy server, so no real order was placed.
+
+**Campus Drop: a group order, start to finish**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/sign-in.png" width="210" alt="Sign-in screen asking for a college email"><br><sub>1. Sign in with a college email, no password</sub></td>
+    <td align="center"><img src="docs/images/start-room.png" width="210" alt="Start a room: pick a delivery address and a restaurant"><br><sub>2. Start a room for your break</sub></td>
+    <td align="center"><img src="docs/images/room-cart.png" width="210" alt="Room cart with a live cart-limit bar and the menu"><br><sub>3. Friends join and add dishes</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/confirm-order.png" width="210" alt="Review your order: items, fees, total and estimated split"><br><sub>4. The host confirms the exact total</sub></td>
+    <td align="center"><img src="docs/images/pickup-code.png" width="210" alt="Order placed with a four-digit pickup code and live tracking"><br><sub>5. One order, one pickup code, live tracking</sub></td>
+    <td align="center"><img src="docs/images/bill-split.png" width="210" alt="Automatic bill split between the people in the room"><br><sub>6. The bill splits automatically</sub></td>
+  </tr>
+</table>
+
+**At the gate, Budget Copilot and Fest Mode**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/marshal-handover.png" width="210" alt="Marshal console handing over an order by pickup code"><br><sub>Gate marshal hands over by pickup code</sub></td>
+    <td align="center"><img src="docs/images/copilot-setup.png" width="210" alt="Budget Copilot form: weekly budget, diet and lunch days"><br><sub>Copilot: set a budget and a diet</sub></td>
+    <td align="center"><img src="docs/images/copilot-plan.png" width="210" alt="A week of lunches with swap and cheaper buttons"><br><sub>Copilot: a week of lunches, swap or go cheaper</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/fest-pass.png" width="210" alt="Fest pass with a QR code"><br><sub>Fest Mode: a free pass with a QR code</sub></td>
+    <td align="center"><img src="docs/images/dineout-tables.png" width="210" alt="Free Dineout table slots near campus"><br><sub>Fest Mode: book a free Dineout table</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+## Features
+
+**Campus Drop (group ordering)**
+- Drops follow each section's own break. Orders close 30 minutes before it starts, and the room shows the cut-off.
+- A room has a short code. Friends join with it, add dishes, and see the cart change live.
+- Restaurants and menus come live from Swiggy Food, with search and a cart-limit bar (₹1,000 per room, one restaurant).
+- Coupons appear only when Swiggy returns them, and a suggested coupon is never shown as applied.
+- Before anything is ordered the host sees the exact items, fees, taxes, the total and each person's estimated share.
+- Pay with cash on delivery or UPI. Order tracking refreshes about every 10 seconds, with a link to open it in Swiggy.
+- A 4-digit pickup code and a **gate marshal console** hand the whole group's order over at once. A wrong code is
+  turned away and attempts are counted.
+- The bill is split in whole paise, so the shares always add up. Friends mark themselves paid and the host confirms.
+  Campus Drop never moves money.
+
+**Budget Copilot (AI planning)**
+- Set a weekly budget, a diet (veg, Jain, protein-rich), lunch and dinner days, and cuisines you like or avoid.
+- It builds a week of meals from live Swiggy menus. Swap any meal, make a day cheaper, or ask in plain words.
+- Diet hints such as "Likely Jain-friendly" and "Protein-rich (estimate)" are labelled as estimates, never as facts.
+- Add a planned lunch to a drop room in one tap. The same signed confirmation still applies, so Copilot never
+  orders for you.
+- The AI model only sees dish names, prices and diet flags. If no model is available the plan falls back to a
+  rule-based one instead of failing.
+
+**Fest Mode (campus fest)**
+- A free pass with a QR code. It is signed, so a gate can check it offline, and a forged code is rejected.
+- Food-court pre-orders on the same drop flow. They are paid to the vendor at pickup and are clearly labelled
+  "Not a Swiggy order".
+- "Around campus": nearby Swiggy Scenes events, and free Dineout tables booked through Swiggy MCP.
+
+**Everywhere**
+- Sign in with a college email and a 6-digit code. No passwords.
+- A phone-first layout with a bottom tab bar.
+- A "Powered by Swiggy" mark beside every result, cart, confirmation and tracking view, plus a persistent concept label.
+- Built-in fake Swiggy server for safe development, and a dev-only panel that lists the Swiggy calls a screen made.
 
 ## How it is built
 
@@ -136,6 +207,19 @@ that never completes, a duplicate "place" tap).
 **Not yet done:** a real order against live Swiggy. That needs a person to sign in to Swiggy and place the order
 (by design, no automated test may), so it has not been run. Live Dineout and Scenes fields are also unverified.
 The honest, dated record is in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## What's next
+
+- **One real order against live Swiggy**, placed by a person, to confirm the last unknowns. The steps are in
+  [docs/LIVE-PASS.md](docs/LIVE-PASS.md).
+- **Things that need Swiggy's side.** Campus Drop builds the screens and labels them in the app, but does not fake
+  them. The full list is in [docs/swiggy-dependencies.md](docs/swiggy-dependencies.md). The main ones are:
+  - batching several orders into one rider trip to a campus gate, and a rider handover at the gate
+  - cancelling an order through MCP, and push updates instead of polling
+  - the campus canteen and fest stalls listed on Swiggy, and the fest listed on Swiggy Scenes
+  - structured diet data (Jain, protein) instead of our keyword estimates
+- **Dish options.** Dishes that need a portion or add-on choice cannot be added yet.
+- **A license**, if the code is to be reused.
 
 ## Repository map
 
